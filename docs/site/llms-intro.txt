@@ -1,0 +1,15 @@
+# Hyperbee.Collections
+
+> Collection types that .NET does not include: AhoCorasickTrie, ConcurrentSet, Deque, DisjointSet, DynamicDictionary, LinkedDictionary, OrderedSet, PooledArray, and PooledStack. MIT licensed. Targets net11.0, net10.0, and netstandard2.1.
+
+- Install: `dotnet add package Hyperbee.Collections`
+- Namespaces: `Hyperbee.Collections` for most types, `Hyperbee.Collections.ArrayPool` for `PooledArray<T>` and `PooledStack<T>`, and `Hyperbee.Collections.Extensions` for extension methods such as `LinkedDictionary.Enter`.
+- `AhoCorasickTrie<TTag>` finds many phrases in one pass: `trie.Add( "timeout", tag )`, then `foreach ( var match in trie.Find( text ) )` with `match.Tag`, `match.Index`, and `match.Length`.
+- `Deque<T>` uses `AddFirst`, `AddLast`, `RemoveFirst`, and `RemoveLast`. There is no peek method. Read the ends with `deque[0]` and `deque[^1]`.
+- `LinkedDictionary<TKey, TValue>` is a stack of scopes. `Push` adds a scope that masks earlier values and `Pop` removes it. Setting a value changes the top scope. Use `linked[LinkedNode.Single, key] = value` to change the nearest scope that has the key.
+- `ConcurrentSet<T>` implements `ICollection<T>`, not `ISet<T>`. `TryAdd` and `TryRemove` return `false` and don't throw.
+- `DisjointSet<T>` joins groups with `Union( a, b )` and checks them with `AreConnected( a, b )`. Add items with `TryAdd` first.
+- `OrderedSet<T>.Add` throws if the item already exists. For `OrderedSet<int>`, `set[1]` finds the item equal to 1, not the second item. Cast to `IList<int>` to read by index.
+- Dispose `PooledArray<T>` and `PooledStack<T>` to return their arrays to the pool.
+- `OrderedDictionary<TKey, TValue>` is only in the netstandard2.1 build. On .NET 9 and later, use the built-in `System.Collections.Generic.OrderedDictionary<TKey, TValue>`.
+- Prefer `SearchValues<string>` when you only need the first position of any phrase, and `Queue<T>` or `Stack<T>` when you use one end only.

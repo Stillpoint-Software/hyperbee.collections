@@ -15,13 +15,10 @@
     <None Include="$(MSBuildThisFileDirectory)Dynamic-Dictionary-Base.md" />
     <None Include="$(MSBuildThisFileDirectory)index.md" />
     <None Include="$(MSBuildThisFileDirectory)Linked-Dictionary.md" />
+    <None Include="$(MSBuildThisFileDirectory)llms-intro.txt" />
     <None Include="$(MSBuildThisFileDirectory)Disjoint-Set.md" />
     <None Include="$(MSBuildThisFileDirectory)Pooled-Stack.md" />
     <None Include="$(MSBuildThisFileDirectory)Pooled-Array.md" />
     <None Include="$(MSBuildThisFileDirectory)Ordered-Set.md" />
-    <None Include="$(MSBuildThisFileDirectory)_config.yml" />
-  </ItemGroup>
-  <ItemGroup>
-    <Content Include="$(MSBuildThisFileDirectory)_includes\nav_footer_custom.html" />
   </ItemGroup>
 </Project>
