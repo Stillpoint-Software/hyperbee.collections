@@ -1,6 +1,7 @@
 ---
 layout: default
 title: Disjoint Set
+description: "Track which items belong to the same group with DisjointSet, a generic union-find structure for .NET. Useful for connected components."
 nav_order: 10
 ---
 
@@ -15,24 +16,26 @@ The `DisjointSet<T>` class is not thread-safe. If used in a multithreaded enviro
 
 | Property | Description |
 |----------|-------------|
-| **Count** | The number of elements in the disjoint set. |
-| **Keys** | An enumerable collection of all elements in the disjoint set. |
+| `Count` | The number of elements in the disjoint set. |
+| `Keys` | An enumerable collection of all elements in the disjoint set. |
 
 ## Methods
 
 | Method | Description |
 |--------|-------------|
-| **AreConnected(T item1, T item2)** | Returns `ture` if two items share the same representative, or `false` if the items are in different groups. |
-| **TryAdd(T item)** | Adds a new element to the disjoint set as its own group. Returns `true` if the element was added, or `false` if it already exists. |
-| **TryAdd(IEnumerable<T> items)** | Adds multiple elements to the disjoint set, grouping them together. Returns `true` if at least one element was added, or `false` if all elements already exist. |
-| **T Find(T item)** | Finds the representative (root) of the group containing the specified element. Throws an exception if the element does not exist. |
-| **IEnumerable<T> FindGroup(T item)** | Returns all elements in the group containing the specified element. |
-| **bool Union(T item1, T item2)** | Merges the groups containing the two specified elements. Returns `true` if the groups were merged, or `false` if they were already in the same group. |
+| `bool AreConnected(T item1, T item2)` | Returns `true` if two items share the same representative, or `false` if the items are in different groups. |
+| `bool TryAdd(T item)` | Adds a new element to the disjoint set as its own group. Returns `true` if the element was added, or `false` if it already exists. |
+| `bool TryAdd(IEnumerable<T> items)` | Adds multiple elements to the disjoint set, grouping them together. Returns `true` if at least one element was added, or `false` if all elements already exist. |
+| `T Find(T item)` | Finds the representative (root) of the group containing the specified element. Throws `InvalidOperationException` if the element does not exist. |
+| `IEnumerable<T> FindGroup(T item)` | Returns all elements in the group containing the specified element. |
+| `bool Union(T item1, T item2)` | Merges the groups containing the two specified elements. Returns `true` if the groups were merged, or `false` if they were already in the same group. |
 
 ## Examples
 
 ### Example 1: Basic Usage
-```
+```csharp
+using Hyperbee.Collections;
+
 var set = new DisjointSet<int>();
 
 // Add elements to the set
@@ -48,11 +51,12 @@ Console.WriteLine(set.Find(1)); // Outputs: 1
 Console.WriteLine(set.Find(2)); // Outputs: 1 (same group as 1)
 
 // Check if two elements are in the same group
-Console.WriteLine(AreConnected(1, 2)); // Outputs: False
+Console.WriteLine(set.AreConnected(1, 2)); // Outputs: True
+Console.WriteLine(set.AreConnected(1, 3)); // Outputs: False
 ```
 
 ### Example 2: Adding Multiple Elements
-```
+```csharp
 var set = new DisjointSet<string>();
 
 // Add multiple elements and group them together
@@ -65,7 +69,7 @@ Console.WriteLine(set.Find("C")); // Outputs: A (same group as A)
 ```
 
 ### Example 3: Finding a Group
-```
+```csharp
 var set = new DisjointSet<int>();
 
 // Add elements and union them
@@ -80,7 +84,7 @@ Console.WriteLine(string.Join(", ", group)); // Outputs: 1, 2
 ```
 
 ### Example 4: Using a Custom Equality Comparer
-```
+```csharp
 var set = new DisjointSet<string>(StringComparer.OrdinalIgnoreCase);
 
 // Add elements with case-insensitive comparison
@@ -91,7 +95,7 @@ Console.WriteLine(set.Count); // Outputs: 1
 ```
 
 ### Example 5: Handling Union Events
-```
+```csharp
 void OnUnion(string representative, string retired)
 {
     Console.WriteLine($"Union: {retired} merged into {representative}");

@@ -1,57 +1,66 @@
-﻿# Hyperbee.Collection
+# Hyperbee.Collections
 
-Additional collections types and extensions.
+`Hyperbee.Collections` adds collection types that .NET does not include, such as a scoped dictionary, a double-ended queue,
+multi-phrase text search, and union-find.
 
-## Target frameworks
-
-`net11.0`, `net10.0`, `netstandard2.1`.
-
-`net8.0` and `net9.0` both reached end of support on 2026-11-10 and are no longer built
-directly. `netstandard2.1` takes their place, so a `net8.0` or `net9.0` project resolves
-that asset and keeps working. Building this repository requires the .NET 11 SDK; the
-older targeting packs come from NuGet, so one SDK covers every target.
-
-## Reference Documentation
-
-### AhoCorasickTrie
-
-The `AhoCorasickTrie` class is an implementation of the Aho-Corasick algorithm for pattern matching in text.
-
-#### Properties
-- **IgnoreCase**: Determines if the trie ignores case during matching.
-
-#### Methods
-- `void Add(string match)`: Adds a search phrase to the trie.
-- `IEnumerable<FindResult<TTag>> Find(string text)`: Finds all matches for the given text.
-
-#### Example
-```csharp
-var trie = new AhoCorasickTrie<string>();
-trie.Add("apple", "fruit");
-trie.Add("app", "prefix");
-var results = trie.Find("apple pie");
-foreach (var result in results)
-{
-    Console.WriteLine($"Match: {result.Tag}, Index: {result.Index}");
-}
+```
+dotnet add package Hyperbee.Collections
 ```
 
+```csharp
+using Hyperbee.Collections;
+
+var trie = new AhoCorasickTrie<string>( ignoreCase: true );
+trie.Add( "error", "alert" );
+trie.Add( "timeout", "network" );
+
+foreach ( var match in trie.Find( "Error: connection timeout" ) )
+    Console.WriteLine( $"{match.Tag} at {match.Index}" );
+
+// alert at 0
+// network at 18
+```
+
+Targets `net11.0`, `net10.0`, and `netstandard2.1`. MIT licensed. [Read the documentation](https://stillpoint-software.github.io/hyperbee.collections/).
+
+## When to use it
+
+**Use Hyperbee.Collections when:**
+
+- You search text for many phrases at once and need to know which phrase matched, and where.
+- You need scoped values that can be masked and restored, such as settings or variables.
+- You need a double-ended queue, a union-find structure, or a concurrent set, which .NET does not include.
+
+**Use something else when:**
+
+- **You only need to know where the first of several phrases occurs.** Use [`SearchValues<string>`](https://learn.microsoft.com/dotnet/api/system.buffers.searchvalues) on .NET 9 or later.
+- **You add at one end only.** Use the built-in `Queue<T>` or `Stack<T>`.
+- **You need union or intersection on a set shared between threads.** Use a `HashSet<T>` with a lock. `ConcurrentSet<T>` does not implement `ISet<T>`.
+
+## What is included
+
+| Type | What it does |
+|------|--------------|
+| [`AhoCorasickTrie<TTag>`](https://stillpoint-software.github.io/hyperbee.collections/AhoCorasick-Trie.html) | Finds every occurrence of many phrases in a text, in one pass. |
+| [`ConcurrentSet<T>`](https://stillpoint-software.github.io/hyperbee.collections/Concurrent-Set.html) | A thread-safe set, based on `ConcurrentDictionary`. |
+| [`Deque<T>`](https://stillpoint-software.github.io/hyperbee.collections/Deque.html) | A [double-ended queue](https://en.wikipedia.org/wiki/Double-ended_queue) that implements `IList<T>`, so items can also be read by index. |
+| [`DisjointSet<T>`](https://stillpoint-software.github.io/hyperbee.collections/Disjoint-Set.html) | A [union-find](https://en.wikipedia.org/wiki/Disjoint-set_data_structure) structure that tracks which items belong to the same group. |
+| [`DynamicDictionary`](https://stillpoint-software.github.io/hyperbee.collections/Dynamic-Dictionary-Base.html) | A dictionary whose values can be read and written as dynamic properties. Derive from `DynamicDictionaryBase<TValue>` for one value type. |
+| [`LinkedDictionary<TKey, TValue>`](https://stillpoint-software.github.io/hyperbee.collections/Linked-Dictionary.html) | A stack of dictionaries. Push a scope to mask earlier values, and pop it to restore them. |
+| `OrderedDictionary<TKey, TValue>` | A dictionary that keeps insertion order. Only for projects that use the `netstandard2.1` build. |
+| [`OrderedSet<T>`](https://stillpoint-software.github.io/hyperbee.collections/Ordered-Set.html) | A set that keeps insertion order, based on `KeyedCollection`. |
+| [`PooledArray<T>`](https://stillpoint-software.github.io/hyperbee.collections/Pooled-Array.html) | A growable array that rents its storage from `ArrayPool`. |
+| [`PooledStack<T>`](https://stillpoint-software.github.io/hyperbee.collections/Pooled-Stack.html) | A stack that rents its storage from `ArrayPool`. |
+
+`PooledArray<T>` and `PooledStack<T>` are in the `Hyperbee.Collections.ArrayPool` namespace. The other types are in `Hyperbee.Collections`.
+
+`OrderedDictionary<TKey, TValue>` is only in the `netstandard2.1` build. On .NET 10 and later, use the built-in type with the same name in
+`System.Collections.Generic`. A .NET 9 project sees both types, so write the full namespace of the one you want.
+
+## Examples
 
 ### ConcurrentSet
 
-The `ConcurrentSet<T>` provides a thread-safe set implementation.
-
-#### Properties
-- **Count**: The number of items in the set.
-- **IsEmpty**: Indicates whether the set is empty.
-
-#### Methods
-- `bool TryAdd(T item)`: Attempts to add an item.
-- `bool TryRemove(T item)`: Attempts to remove an item.
-- `void Clear()`: Removes all items from the set.
-- `bool Contains(T item)`: Checks if the set contains an item.
-
-#### Example
 ```csharp
 var set = new ConcurrentSet<int>();
 set.TryAdd(1);
@@ -59,25 +68,8 @@ Console.WriteLine(set.Contains(1)); // True
 set.TryRemove(1);
 ```
 
-
 ### Deque
 
-A double-ended queue supporting efficient operations at both ends.
-
-#### Properties
-- **Count**: The number of items in the deque.
-- **IsEmpty**: Indicates whether the deque is empty.
-
-#### Methods
-- `void AddFirst(T item)`: Adds an item to the front.
-- `void AddLast(T item)`: Adds an item to the end.
-- `T RemoveFirst()`: Removes and returns the front item.
-- `T RemoveLast()`: Removes and returns the last item.
-- `void Insert(int index, T item)`: Inserts an item at a specific index.
-- `void RemoveAt(int index)`: Removes an item at a specific index.
-- `T this[int index]`: Gets or sets the item at the specified index.
-
-#### Example
 ```csharp
 var deque = new Deque<int>();
 deque.AddFirst(1);
@@ -88,21 +80,6 @@ Console.WriteLine(deque.RemoveFirst()); // 1
 
 ### DisjointSet
 
-The `DisjointSet` class provides an implementation of the union-find algorithm, which is used to efficiently manage and query disjoint sets.
-
-#### Properties
-- **Count**: The number of disjoint sets.
-- **Size**: The size of the underlying data structure.
-
-#### Methods
-- `void Clear()`: Clears the set.
-- `bool TryAdd(T item)`: Creates a new set containing the specified item.
-- `bool TryAdd(IEnumerable<T> items)`: Creates a new set containing the specified items.
-- `T Find(T item)`: Finds the representative of the set containing the specified item.
-- `void Union(T item1, T item2)`: Merges the sets containing the two specified items.
-- `bool AreConnected(T item1, T item2)`: Checks if two items belong to the same set.
-
-#### Example
 ```csharp
 var set = new DisjointSet<int>();
 
@@ -119,45 +96,19 @@ Console.WriteLine(set.Find(1)); // Outputs: 1
 Console.WriteLine(set.Find(2)); // Outputs: 1 (same group as 1)
 
 // Check if two elements are in the same group
-Console.WriteLine(AreConnected(1, 2)); // Outputs: False
+Console.WriteLine(set.AreConnected(1, 2)); // Outputs: True
 ```
 
 ### DynamicDictionary
 
-A dynamic dictionary that allows adding and retrieving dynamic properties.
-
-#### Properties
-- **Source**: The underlying dictionary.
-
-#### Methods
-- `dynamic this[string name]`: Gets or sets a value dynamically.
-- `bool TryGetMember(GetMemberBinder binder, out object result)`: Dynamically retrieves a member value.
-- `bool TrySetMember(SetMemberBinder binder, object value)`: Dynamically sets a member value.
-
-#### Example
 ```csharp
 dynamic dict = new DynamicDictionary();
 dict.Name = "Hyperbee";
 Console.WriteLine(dict.Name); // Hyperbee
 ```
 
-
 ### LinkedDictionary
 
-A stack of dictionaries with layered key-value lookup that supports pushing and popping scopes.
-
-#### Properties
-- **Name**: The name of the current dictionary layer.
-- **Comparer**: The equality comparer used for keys.
-
-#### Methods
-- `void Push(IEnumerable<KeyValuePair<TKey, TValue>> collection)`: Pushes a new dictionary layer.
-- `void Push(string name, IEnumerable<KeyValuePair<TKey, TValue>> collection)`: Pushes a named dictionary layer.
-- `LinkedDictionaryNode<TKey, TValue> Pop()`: Pops the top dictionary layer.
-- `bool TryGetValue(TKey key, out TValue value)`: Attempts to get a value by key.
-- `TValue this[TKey key, KeyValueOptions options]`: Layered key-value assignment.
-
-#### Example
 ```csharp
 var linked = new LinkedDictionary<string, string>();
 
@@ -175,77 +126,32 @@ linked.Push( new Dictionary<string, string>
     ["last"] = "Jones",           // new scope masks original values
     ["address"] = "123 Main St."  // New key
 } );
-```
 
+Console.WriteLine( linked["first"] ); // Tim
+
+linked.Pop();
+
+Console.WriteLine( linked["first"] ); // default_first
+```
 
 ### OrderedSet
 
-A set that maintains the order of insertion.
-
-#### Properties
-- **Comparer**: The equality comparer used for items.
-- **Count**: The number of items in the set.
-
-#### Methods
-- `bool TryGetValue(T key, out T item)`: Gets a value if it exists.
-- `void Add(T item)`: Adds an item to the set.
-- `bool Remove(T item)`: Removes an item from the set.
-- `bool Contains(T item)`: Checks if the set contains an item.
-- `T this[T key]`: Accesses the set by key.
-
-#### Example
 ```csharp
-var orderedSet = new OrderedSet<int> { 1, 2, 3 };
-Console.WriteLine(orderedSet[1]); // 1
+var orderedSet = new OrderedSet<string> { "b", "a", "c" };
+Console.WriteLine(orderedSet[0]); // b
 ```
 
+### PooledArray and PooledStack
 
-### PooledArray
+Both types rent their storage from `ArrayPool`. Dispose them to return the array to the pool.
 
-A high-performance array pool for reusable arrays.
-
-### Important
-The `PooledArray` class uses `ArrayPool` internally and must be disposed to avoid memory leaks. Always wrap instances in a `using` block or explicitly call `Dispose()`.
-
-#### Properties
-- **Count**: The number of items in the array.
-- `T this[int index]`: Gets or sets the item at the specified index.
-
-#### Methods
-- `void Add(T item)`: Adds an item to the array.
-- `void Resize(int newSize)`: Resizes the array.
-- `void Remove(int index)`: Removes an item at the specified index.
-- `void Insert(int index, T item)`: Inserts an item at a specified index.
-- `void CopyTo(T[] destination, int sourceIndex, int destinationIndex, int count)`: Copies items to another array.
-
-#### Example
 ```csharp
 using (var pooledArray = new PooledArray<int>(10))
 {
     pooledArray.Add(42);
     Console.WriteLine(pooledArray[0]); // 42
 }
-```
 
-
-### PooledStack
-
-A stack implementation built on `PooledArray`.
-
-### Important
-The `PooledStack` class uses `ArrayPool` internally and must be disposed to avoid memory leaks. Always wrap instances in a `using` block or explicitly call `Dispose()`.
-
-#### Properties
-- **Count**: The number of items in the stack.
-
-#### Methods
-- `void Push(T item)`: Pushes an item onto the stack.
-- `T Pop()`: Removes and returns the top item.
-- `T Peek()`: Returns the top item without removing it.
-- `void Clear()`: Removes all items from the stack.
-
-#### Example
-```csharp
 using (var stack = new PooledStack<int>())
 {
     stack.Push(42);
@@ -253,25 +159,34 @@ using (var stack = new PooledStack<int>())
 }
 ```
 
-### Credits
+## Target frameworks
+
+`net11.0`, `net10.0`, `netstandard2.1`.
+
+`net8.0` and `net9.0` both reached end of support on 2026-11-10 and are no longer built
+directly. `netstandard2.1` takes their place, so a `net8.0` or `net9.0` project resolves
+that asset and keeps working. Building this repository requires the .NET 11 SDK; the
+older targeting packs come from NuGet, so one SDK covers every target.
+
+## Credits
 
 Special thanks to:
 
 - Tom Jacques - for the original [deque implementation](https://github.com/tejacques/Deque).
 - Peteris Nikiforovs - for the original [AhoCorasick implementation](https://github.com/pdonald/aho-corasick).
-- [Just The Docs](https://github.com/just-the-docs/just-the-docs) for the documentation theme.
+- [Starlight](https://starlight.astro.build/) for the documentation theme.
 
 ## Contributing
 
 We welcome contributions! Please see our [Contributing Guide](https://github.com/Stillpoint-Software/.github/blob/main/.github/CONTRIBUTING.md) 
 for more details.
 
-# Status
+## Status
 
 | Branch     | Action                                                                                                                                                                                                                      |
 |------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `main`     | [![Build status](https://github.com/Stillpoint-Software/Hyperbee.Collections/actions/workflows/manage_package.yml/badge.svg?event=release)](https://github.com/Stillpoint-Software/Hyperbee.Collections/actions/workflows/manage_package.yml)                 |
 
+## Benchmarks
 
-# Benchmarks
- See [Benchmarks](https://github.com/Stillpoint-Software/Hyperbee.Collections/test/Hyperbee.Collections.Benchmark/benchmark/results/Hyperbee.Collections.Benchmark.CollectionsBenchmark-report-github.md)
+See [Benchmarks](https://github.com/Stillpoint-Software/Hyperbee.Collections/blob/main/test/Hyperbee.Collections.Benchmark/benchmark/results/Hyperbee.Collections.Benchmark.CollectionsBenchmark-report-github.md)

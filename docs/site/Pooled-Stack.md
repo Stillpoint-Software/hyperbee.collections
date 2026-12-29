@@ -1,34 +1,37 @@
 ---
 layout: default
-title: Pooled Array 
+title: Pooled Stack
+description: "A stack for .NET that rents its storage from ArrayPool, to reduce allocations."
 nav_order: 10
 ---
 # PooledStack
-A stack implementation built on `PooledArray`.
+A stack implementation that uses `ArrayPool` for its storage.
 
 ## Important
-The `PooledStack` class uses `ArrayPool` internally and must be disposed to avoid memory leaks. Always wrap instances in a `using` block or explicitly call `Dispose()`.
+The `PooledStack` class rents its storage from `ArrayPool`. Dispose it to return the array to the pool. Wrap instances in a `using` block or call `Dispose()`.
 
 ## Properties
 
 | Property | Description |
 |----------|-------------|
-| **Count** | The number of items in the stack. |
+| `Count` | The number of items in the stack. |
 
 ## Methods
 
 | Method | Description |
 |--------|-------------|
-| **Push(T item)** | Pushes an item onto the stack. |
-| **Pop()** | Removes and returns the top item. |
-| **Peek()** | Returns the top item without removing it. |
-| **Clear()** | Removes all items from the stack. |
-| **Dispose()** | Disposes the stack and releases the resources. |
+| `void Push(T item)` | Pushes an item onto the stack. |
+| `T Pop()` | Removes and returns the top item. Throws `InvalidOperationException` if the stack is empty. |
+| `T Peek()` | Returns the top item without removing it. |
+| `void Clear()` | Removes all items from the stack. |
+| `void Dispose()` | Returns the storage to the pool. |
 
 ## Examples
 
 ### Example 1: Basic Usage
 ```csharp
+using Hyperbee.Collections.ArrayPool;
+
 using (var stack = new PooledStack<int>())
 {
     stack.Push(42);
@@ -74,7 +77,3 @@ using (var stack = new PooledStack<int>(32))
     Console.WriteLine(stack.Count); // 32
 }
 ```
-
-
-
-

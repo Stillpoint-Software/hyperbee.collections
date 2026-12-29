@@ -5,13 +5,13 @@
     <PackageId>Hyperbee.Collections</PackageId>
     <Authors>Stillpoint Software, Inc.</Authors>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageTags>collections;NET;dictionaries;</PackageTags>
+    <PackageTags>collections;data-structures;deque;concurrent-set;linked-dictionary;ordered-set;disjoint-set;union-find;aho-corasick;trie;arraypool;dotnet</PackageTags>
     <PackageIcon>icon.png</PackageIcon>
-    <PackageProjectUrl>https://github.com/Stillpoint-Software/Hyperbee.Collections/</PackageProjectUrl>
-    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+    <PackageProjectUrl>https://stillpoint-software.github.io/hyperbee.collections/</PackageProjectUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Copyright>Stillpoint Software, Inc.</Copyright>
     <Title>Hyperbee Collections</Title>
-    <Description>Additional collections types such as ConcurrentSet, OrderDictionary and LinkedDictionaries</Description>
+    <Description>Collection types that .NET does not include: scoped dictionaries (LinkedDictionary), Deque, ConcurrentSet, OrderedSet, DisjointSet (union-find), AhoCorasickTrie for multi-phrase text search, and ArrayPool-backed PooledArray and PooledStack.</Description>
     <RepositoryUrl>https://github.com/Stillpoint-Software/Hyperbee.Collections</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReleaseNotes>https://github.com/Stillpoint-Software/hyperbee.collections/releases/latest</PackageReleaseNotes>
