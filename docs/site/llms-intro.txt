@@ -16,4 +16,3 @@
 - `DynamicDictionary`: `dict.Name` throws if the name is missing, and `dict["Name"]` returns `null`.
 - `Hyperbee.Collections.Extensions` also has `ParallelEachAsync`, `ToExpando`, `NameValueCollection.ToDictionary`, `ISet.AddOrUpdate`, `IsNullOrEmpty`, and `Array.GetDimensions`.
 - `OrderedDictionary<TKey, TValue>` is only in the netstandard2.1 build. On .NET 9 and later, use the built-in `System.Collections.Generic.OrderedDictionary<TKey, TValue>`.
-- Prefer `SearchValues<string>` when you only need the first position of any phrase, and `Queue<T>` or `Stack<T>` when you use one end only.

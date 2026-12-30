@@ -44,6 +44,6 @@ A page in Reference starts with usage examples, followed by the signatures.
 ## AI and search discovery
 
 `llms.txt` is generated on every build from `docs/site/llms-intro.txt` and each page's title and description.
-Edit `llms-intro.txt` when the install steps, main API, or guidance on when to use the library changes.
+Edit `llms-intro.txt` when the install steps, or main API changes.
 
 Pushing to `main` publishes the site through `.github/workflows/deploy-gh-pages.yml`.

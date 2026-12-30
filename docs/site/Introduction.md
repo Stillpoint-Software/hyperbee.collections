@@ -1,7 +1,7 @@
 ---
 layout: default
 title: Introduction
-description: "What Hyperbee.Collections is, what it adds to a .NET project, and when to use it or a built-in type."
+description: "What Hyperbee.Collections is and what it adds to a .NET project."
 parent: Guide
 nav_order: 1
 ---
@@ -21,20 +21,6 @@ The package has:
 - **Extension methods** for common .NET types.
 
 It is open source under the MIT license.
-
-## When to use it
-
-**Use Hyperbee.Collections when:**
-
-- You search text for many phrases at once and need to know which phrase matched, and where.
-- You need scoped values that can be masked and restored, such as settings or variables.
-- You need a double-ended queue, a union-find structure, or a set that threads can share.
-
-**Use something else when:**
-
-- **You only need to know where the first of several phrases occurs.** Use [`SearchValues<string>`](https://learn.microsoft.com/dotnet/api/system.buffers.searchvalues) on .NET 9 or later.
-- **You add at one end only.** Use the built-in `Queue<T>` or `Stack<T>`.
-- **You need union or intersection on a set shared between threads.** Use a `HashSet<T>` with a lock. `ConcurrentSet<T>` does not implement `ISet<T>`.
 
 ## Next steps
 
