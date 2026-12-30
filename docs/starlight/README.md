@@ -41,6 +41,11 @@ The groups are listed in `sidebar.mjs`.
 
 A page in Reference starts with usage examples, followed by the signatures.
 
+## Dependency overrides
+
+`package.json` overrides `css-select`, `css-what` and `domutils` because `svgo`, which Astro uses, asks for older versions with known security advisories.
+Remove the overrides once `svgo` depends on `css-what` 8.1.0 or later and `css-select` 7 or later.
+
 ## AI and search discovery
 
 `llms.txt` is generated on every build from `docs/site/llms-intro.txt` and each page's title and description.
