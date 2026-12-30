@@ -29,7 +29,7 @@ public class PooledArray<T> : IDisposable, IReadOnlyList<T>
     public ReadOnlySpan<T> AsReadOnlySpan( int start, int count )
     {
         ThrowIfDisposed();
-        return new ReadOnlySpan<T>( _array, start, Math.Min( count, _count ) );
+        return new ReadOnlySpan<T>( _array, start, Math.Min( count, _count - start ) );
     }
 
     public Span<T> AsSpan()
@@ -41,7 +41,7 @@ public class PooledArray<T> : IDisposable, IReadOnlyList<T>
     public Span<T> AsSpan( int start, int count )
     {
         ThrowIfDisposed();
-        return new Span<T>( _array, start, Math.Min( count, _count ) );
+        return new Span<T>( _array, start, Math.Min( count, _count - start ) );
     }
 
     public int Count
@@ -71,6 +71,11 @@ public class PooledArray<T> : IDisposable, IReadOnlyList<T>
             ThrowIfDisposed();
 
             EnsureCapacity( index + 1 );
+
+            // rented arrays are not cleared, so clear any items that are skipped
+            if ( index > _count )
+                Array.Clear( _array, _count, index - _count );
+
             _array[index] = value;
 
             if ( index >= _count )
@@ -169,7 +174,7 @@ public class PooledArray<T> : IDisposable, IReadOnlyList<T>
         if ( destinationIndex + count > destination.Length )
             throw new ArgumentException( "Destination array is too small to hold the copied elements." );
 
-        Array.Copy( _array, sourceIndex, destination, 0, count );
+        Array.Copy( _array, sourceIndex, destination, destinationIndex, count );
     }
 
     public void Insert( int index, T item )
@@ -270,9 +275,11 @@ public class PooledArray<T> : IDisposable, IReadOnlyList<T>
             // Shrink the array
             Array.Clear( _array, newSize, _count - newSize );
         }
-        else if ( newSize > _array.Length )
+        else if ( newSize > _count )
         {
+            // Grow the array. Rented arrays are not cleared, so clear the new items.
             EnsureCapacity( newSize );
+            Array.Clear( _array, _count, newSize - _count );
         }
 
         _count = newSize;

@@ -235,7 +235,7 @@ public class LinkedDictionary<TKey, TValue> : ILinkedDictionary<TKey, TValue>
     {
         return linkedNode switch
         {
-            LinkedNode.All => _nodes.All( node => node.Dictionary.ContainsKey( key ) ),
+            LinkedNode.All => !_nodes.IsEmpty && _nodes.All( node => node.Dictionary.ContainsKey( key ) ),
             LinkedNode.Single => _nodes.Any( node => node.Dictionary.ContainsKey( key ) ),
             LinkedNode.Current => _nodes.TryPeek( out var current ) && current.Dictionary.ContainsKey( key ),
             _ => false
@@ -411,13 +411,15 @@ public class LinkedDictionary<TKey, TValue> : ILinkedDictionary<TKey, TValue>
         if ( arrayIndex < 0 || arrayIndex > array.Length )
             throw new ArgumentOutOfRangeException( nameof( arrayIndex ) );
 
-        if ( array.Length - arrayIndex < CountKeys( LinkedNode.All ) )
+        // copy the visible items, to agree with Count. callers such as ToArray and
+        // ToList size the target array from Count.
+
+        var items = EnumerateItems( LinkedNode.Single ).ToArray();
+
+        if ( array.Length - arrayIndex < items.Length )
             throw new ArgumentException( "Insufficient space in the target array." );
 
-        foreach ( var pair in EnumerateItems( LinkedNode.All ) )
-        {
-            array[arrayIndex++] = pair;
-        }
+        items.CopyTo( array, arrayIndex );
     }
 
     bool ICollection<KeyValuePair<TKey, TValue>>.Remove( KeyValuePair<TKey, TValue> item )

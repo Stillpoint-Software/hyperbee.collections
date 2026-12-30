@@ -109,7 +109,7 @@ public class Deque<T> : IList<T>
 
     private void ThrowIfIndexOutOfRange( int index )
     {
-        if ( index >= Count )
+        if ( index < 0 || index >= Count )
             throw new IndexOutOfRangeException( $"The supplied index [{index}] is invalid." );
     }
 
@@ -229,12 +229,12 @@ public class Deque<T> : IList<T>
             var lengthFromStart = Capacity - _startOffset;
             var lengthFromEnd = Count - lengthFromStart;
 
-            Array.Copy( _buffer, _startOffset, array, 0, lengthFromStart );
-            Array.Copy( _buffer, 0, array, lengthFromStart, lengthFromEnd );
+            Array.Copy( _buffer, _startOffset, array, arrayIndex, lengthFromStart );
+            Array.Copy( _buffer, 0, array, arrayIndex + lengthFromStart, lengthFromEnd );
         }
         else
         {
-            Array.Copy( _buffer, _startOffset, array, 0, Count );
+            Array.Copy( _buffer, _startOffset, array, arrayIndex, Count );
         }
     }
 
@@ -282,7 +282,8 @@ public class Deque<T> : IList<T>
 
     public int IndexOf( T item )
     {
-        var index = this.TakeWhile( myItem => !myItem.Equals( item ) ).Count();
+        var comparer = EqualityComparer<T>.Default;
+        var index = this.TakeWhile( myItem => !comparer.Equals( myItem, item ) ).Count();
 
         if ( index == Count )
             index = -1;
@@ -362,7 +363,8 @@ public class Deque<T> : IList<T>
 
     public void InsertRange( int index, IEnumerable<T> collection, int fromIndex, int count )
     {
-        ThrowIfIndexOutOfRange( index - 1 );
+        if ( index < 0 || index > Count )
+            throw new IndexOutOfRangeException( $"The supplied index [{index}] is invalid." );
 
         if ( count <= 0 )
             return;
@@ -429,47 +431,40 @@ public class Deque<T> : IList<T>
         if ( IsEmpty )
             throw new InvalidOperationException( "The Dequeue is empty." );
 
-        if ( index > Count - count )
-            throw new IndexOutOfRangeException( "The supplied index is greater than the Count." );
+        if ( count < 0 )
+            throw new ArgumentOutOfRangeException( nameof( count ), "Count cannot be less than 0." );
 
-        // clear out the underlying array
-        ClearBuffer( index, count );
+        if ( index < 0 || index > Count - count )
+            throw new IndexOutOfRangeException( $"The supplied index [{index}] and count [{count}] are outside the Deque." );
 
-        if ( index == 0 )
-        {
-            // removing from the beginning: shift the start offset
-            ShiftStartOffset( count );
-            Count -= count;
+        if ( count == 0 )
             return;
-        }
 
-        if ( index == Count - count )
-        {
-            // removing from the ending: trim the existing view
-            Count -= count;
-            return;
-        }
+        // close the gap from the nearer end, then clear the slots that are no longer used
 
         if ( index + count / 2 < Count / 2 )
         {
-            // removing from first half of list
-            var shiftCount = index;
-            var writeIndex = count;
+            // removing from first half of list: move the items before the gap up.
+            // go from last to first, so that no item is overwritten before it moves.
 
-            for ( var j = 0; j < shiftCount; j++ )
-                _buffer[ToBufferIndex( writeIndex + j )] = _buffer[ToBufferIndex( j )];
+            for ( var j = index - 1; j >= 0; j-- )
+                _buffer[ToBufferIndex( count + j )] = _buffer[ToBufferIndex( j )];
+
+            ClearBuffer( 0, count );
 
             // rotate to new view
             ShiftStartOffset( count );
         }
         else
         {
-            // removing from second half of list
+            // removing from second half of list: move the items after the gap down
             var shiftCount = Count - count - index;
             var readIndex = index + count;
 
             for ( var j = 0; j < shiftCount; ++j )
                 _buffer[ToBufferIndex( index + j )] = _buffer[ToBufferIndex( readIndex + j )];
+
+            ClearBuffer( Count - count, count );
         }
 
         // adjust item count
