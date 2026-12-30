@@ -20,8 +20,7 @@ foreach ( var match in trie.Find( "Error: connection timeout" ) )
 // network at 18
 ```
 
-Targets `net11.0`, `net10.0`, and `netstandard2.1`. MIT licensed. [Get started](https://stillpoint-software.github.io/hyperbee.collections/Getting-Started.html), or see the
-[overview of all types](https://stillpoint-software.github.io/hyperbee.collections/Overview.html).
+Targets `net11.0`, `net10.0`, and `netstandard2.1`. MIT licensed. [Read the documentation](https://stillpoint-software.github.io/hyperbee.collections/).
 
 ## What is included
 
