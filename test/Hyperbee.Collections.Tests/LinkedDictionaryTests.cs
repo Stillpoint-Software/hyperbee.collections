@@ -277,6 +277,44 @@ public class LinkedDictionaryTests
         Assert.AreEqual( expected, result );
     }
 
+    [TestMethod]
+    public void Should_preserve_scope_order_when_copied()
+    {
+        var ld = new LinkedDictionary<string, string>( StringComparer.OrdinalIgnoreCase );
+
+        ld.Push( "base", new Dictionary<string, string> { ["host"] = "localhost", ["port"] = "5432" } );
+        ld.Push( "staging", new Dictionary<string, string> { ["host"] = "staging-db" } );
+        ld.Push( "production", new Dictionary<string, string> { ["host"] = "prod-db" } );
+
+        var copy = new LinkedDictionary<string, string>( ld );
+
+        Assert.AreEqual( "production", copy.Name );
+        Assert.AreEqual( "prod-db", copy["HOST"] );
+        Assert.AreEqual( "5432", copy["port"] );
+        CollectionAssert.AreEqual( new[] { "production", "staging", "base" }, copy.Nodes().Select( x => x.Name ).ToArray() );
+
+        // popping the copy restores masked values and leaves the source scopes alone
+        copy.Pop();
+
+        Assert.AreEqual( "staging-db", copy["host"] );
+        Assert.AreEqual( "prod-db", ld["host"] );
+    }
+
+    [TestMethod]
+    public void Should_push_collection_above_copied_scopes()
+    {
+        var ld = new LinkedDictionary<string, string>();
+
+        ld.Push( "base", new Dictionary<string, string> { ["host"] = "localhost", ["port"] = "5432" } );
+        ld.Push( "production", new Dictionary<string, string> { ["host"] = "prod-db", ["port"] = "6432" } );
+
+        var copy = new LinkedDictionary<string, string>( ld, new Dictionary<string, string> { ["host"] = "override-db" } );
+
+        Assert.AreEqual( "override-db", copy["host"] );
+        Assert.AreEqual( "6432", copy["port"] );
+        CollectionAssert.AreEqual( new[] { "production", "base" }, copy.Nodes().Skip( 1 ).Select( x => x.Name ).ToArray() );
+    }
+
     // Helpers
 
     private static string[] CreateArray( string input )
