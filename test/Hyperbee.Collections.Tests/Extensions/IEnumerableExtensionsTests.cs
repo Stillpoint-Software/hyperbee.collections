@@ -137,4 +137,104 @@ public class IEnumerableExtensionsTests
         // Assert
         Assert.IsTrue( exceptionThrown, "The exception should be propagated." );
     }
+
+    [TestMethod]
+    [DataRow( 1 )]
+    [DataRow( 3 )]
+    public async Task ParallelEachAsync_ShouldLimitConcurrency( int maxDegreeOfParallelism )
+    {
+        var active = 0;
+        var peak = 0;
+        var gate = new object();
+        var processedItems = new ConcurrentBag<int>();
+
+        await _testData.ParallelEachAsync( async item =>
+        {
+            lock ( gate )
+                peak = Math.Max( peak, ++active );
+
+            await Task.Delay( 1 );
+            processedItems.Add( item );
+
+            lock ( gate )
+                active--;
+        }, maxDegreeOfParallelism );
+
+        Assert.IsLessThanOrEqualTo( maxDegreeOfParallelism, peak );
+        CollectionAssert.AreEquivalent( _testData, processedItems.ToList() );
+    }
+
+    [TestMethod]
+    [DataRow( 0 )]
+    [DataRow( 2 )]
+    public async Task ParallelEachAsync_ShouldRunOnScheduler( int maxDegreeOfParallelism )
+    {
+        var scheduler = new ConcurrentExclusiveSchedulerPair().ConcurrentScheduler;
+        var schedulers = new ConcurrentBag<TaskScheduler>();
+
+        await _testData.ParallelEachAsync( item =>
+        {
+            schedulers.Add( TaskScheduler.Current );
+            return Task.CompletedTask;
+        }, scheduler, maxDegreeOfParallelism );
+
+        Assert.HasCount( _testData.Count, schedulers );
+        Assert.IsTrue( schedulers.All( x => x == scheduler ) );
+    }
+
+    [TestMethod]
+    public async Task ParallelEachAsync_ShouldUseParallelOptions()
+    {
+        var scheduler = new ConcurrentExclusiveSchedulerPair().ConcurrentScheduler;
+
+        ParallelOptions[] allOptions =
+        [
+            null,
+            new ParallelOptions(),
+            new ParallelOptions { MaxDegreeOfParallelism = 2 },
+            new ParallelOptions { TaskScheduler = scheduler }
+        ];
+
+        foreach ( var options in allOptions )
+        {
+            var processedItems = new ConcurrentBag<int>();
+
+            await _testData.ParallelEachAsync( item =>
+            {
+                processedItems.Add( item );
+                return Task.CompletedTask;
+            }, options );
+
+            CollectionAssert.AreEquivalent( _testData, processedItems.ToList() );
+        }
+    }
+
+    [TestMethod]
+    public async Task ParallelEachAsync_ShouldThrow_WhenAlreadyCanceled()
+    {
+        var token = new CancellationToken( canceled: true );
+        var scheduler = new ConcurrentExclusiveSchedulerPair().ConcurrentScheduler;
+        var called = false;
+
+        Task Run( int item )
+        {
+            called = true;
+            return Task.CompletedTask;
+        }
+
+        await Assert.ThrowsExactlyAsync<OperationCanceledException>( () => _testData.ParallelEachAsync( Run, 2, token ) );
+        await Assert.ThrowsExactlyAsync<OperationCanceledException>( () => _testData.ParallelEachAsync( Run, scheduler, 2, token ) );
+        Assert.IsFalse( called );
+    }
+
+    [TestMethod]
+    public async Task ParallelEachAsync_ShouldPropagateExceptions_FromScheduler()
+    {
+        var scheduler = new ConcurrentExclusiveSchedulerPair().ConcurrentScheduler;
+
+        var exception = await Assert.ThrowsExactlyAsync<InvalidOperationException>( () =>
+            _testData.ParallelEachAsync( _ => throw new InvalidOperationException( "Test exception" ), scheduler, 2 ) );
+
+        Assert.AreEqual( "Test exception", exception.Message );
+    }
 }

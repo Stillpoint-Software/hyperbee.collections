@@ -143,5 +143,68 @@ public class DisjointSetTests
         // Assert
         Assert.IsTrue( callbackInvoked );
     }
-}
 
+    [TestMethod]
+    public void TryAdd_Group_ShouldMergeWithExistingGroups()
+    {
+        var set = new DisjointSet<int>();
+        set.TryAdd( [1, 2] );
+        set.TryAdd( [3, 4] );
+
+        // 2 and 3 already belong to different groups, so this joins them
+        Assert.IsTrue( set.TryAdd( [2, 3, 5] ) );
+        Assert.IsTrue( set.AreConnected( 1, 4 ) );
+        Assert.IsTrue( set.AreConnected( 1, 5 ) );
+        Assert.IsFalse( set.TryAdd( [1, 4] ) );
+        Assert.AreEqual( 5, set.Count );
+    }
+
+    [TestMethod]
+    public void TryAdd_Group_ShouldReturnFalse_WhenNullOrEmpty()
+    {
+        var set = new DisjointSet<int>();
+
+        Assert.IsFalse( set.TryAdd( (IEnumerable<int>) null ) );
+        Assert.IsFalse( set.TryAdd( Array.Empty<int>() ) );
+        Assert.AreEqual( 0, set.Count );
+    }
+
+    [TestMethod]
+    public void Find_ShouldReturnOneRepresentative_ForLongChain()
+    {
+        var set = new DisjointSet<int>();
+
+        for ( var i = 0; i < 100; i++ )
+            set.TryAdd( i );
+
+        // each union puts the current root under a new one
+        for ( var i = 1; i < 100; i++ )
+            Assert.IsTrue( set.Union( i, i - 1 ) );
+
+        for ( var i = 0; i < 100; i++ )
+            Assert.AreEqual( 99, set.Find( i ) );
+    }
+
+    [TestMethod]
+    public void Comparer_ShouldApplyToConnections()
+    {
+        var set = new DisjointSet<string>( StringComparer.OrdinalIgnoreCase );
+        set.TryAdd( ["a", "b"] );
+
+        Assert.IsFalse( set.TryAdd( "A" ) );
+        Assert.IsTrue( set.AreConnected( "A", "B" ) );
+    }
+
+    [TestMethod]
+    public void Clear_ShouldRemoveAllItems()
+    {
+        var set = new DisjointSet<int>();
+        set.TryAdd( [1, 2] );
+
+        CollectionAssert.AreEquivalent( new[] { 1, 2 }, set.Keys.ToArray() );
+        CollectionAssert.AreEquivalent( new[] { 1, 2 }, set.ToArray() );
+
+        set.Clear();
+        Assert.IsEmpty( set );
+    }
+}

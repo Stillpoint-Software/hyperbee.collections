@@ -145,4 +145,56 @@ public class AhoCorasickTests
         Assert.AreEqual( guid1, matches[0].GuidTag );
         Assert.AreEqual( guidRef, matches[1].GuidRef );
     }
+
+    [TestMethod]
+    public void Should_find_phrases_added_after_a_search()
+    {
+        var trie = new AhoCorasickTrie();
+        trie.Add( "she" );
+        Assert.HasCount( 1, trie.Find( "ushers" ).ToArray() );
+
+        trie.Add( "he" );
+        trie.Add( "hers" );
+
+        var words = trie.Find( "ushers" ).Select( x => Match( x, "ushers" ) ).ToArray();
+        CollectionAssert.AreEqual( new[] { "she", "he", "hers" }, words );
+    }
+
+    [TestMethod]
+    public void Should_find_the_same_matches_as_a_naive_search()
+    {
+        // a two letter alphabet produces many overlaps and suffix links
+        for ( var seed = 0; seed < 50; seed++ )
+        {
+            var random = new Random( seed );
+            string Next( int length ) => string.Concat( Enumerable.Range( 0, length ).Select( _ => random.Next( 2 ) == 0 ? 'a' : 'b' ) );
+
+            var phrases = Enumerable.Range( 0, 8 ).Select( _ => Next( random.Next( 1, 6 ) ) ).Distinct().ToArray();
+            var text = Next( 60 );
+
+            var trie = new AhoCorasickTrie<string>();
+            foreach ( var phrase in phrases )
+                trie.Add( phrase, phrase );
+
+            var expected = phrases
+                .SelectMany( phrase => Enumerable.Range( 0, text.Length )
+                    .Where( i => string.CompareOrdinal( text, i, phrase, 0, phrase.Length ) == 0 )
+                    .Select( i => $"{i}:{phrase}" ) )
+                .ToArray();
+
+            var result = trie.Find( text ).Select( x => $"{x.Index}:{x.Tag}" ).ToArray();
+            CollectionAssert.AreEquivalent( expected, result, $"seed {seed}" );
+        }
+    }
+
+    [TestMethod]
+    public void Should_find_nothing_without_a_match()
+    {
+        var trie = new AhoCorasickTrie();
+        Assert.IsEmpty( trie.Find( "text" ) );
+
+        trie.Add( "Base" );
+        Assert.IsEmpty( trie.Find( "" ) );
+        Assert.IsEmpty( trie.Find( "base" ) ); // case-sensitive by default
+    }
 }

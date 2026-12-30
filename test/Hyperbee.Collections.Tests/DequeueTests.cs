@@ -253,4 +253,141 @@ public class DequeueTests
         deque.Clear();
         Assert.AreEqual( 0, deque.Count );
     }
+
+    [TestMethod]
+    public void Should_match_list_when_buffer_wraps()
+    {
+        // Compare against List<T> through random operations. A small starting
+        // capacity makes the contents wrap around the buffer and grow often.
+
+        for ( var seed = 0; seed < 50; seed++ )
+        {
+            var random = new Random( seed );
+            var expected = new List<int>();
+            var deque = new Deque<int>( 2 );
+
+            for ( var step = 0; step < 200; step++ )
+            {
+                switch ( random.Next( 6 ) )
+                {
+                    case 0:
+                        expected.Insert( 0, step );
+                        deque.AddFirst( step );
+                        break;
+                    case 1:
+                        expected.Add( step );
+                        deque.AddLast( step );
+                        break;
+                    case 2 when expected.Count > 0:
+                        Assert.AreEqual( expected[0], deque.RemoveFirst() );
+                        expected.RemoveAt( 0 );
+                        break;
+                    case 3 when expected.Count > 0:
+                        Assert.AreEqual( expected[^1], deque.RemoveLast() );
+                        expected.RemoveAt( expected.Count - 1 );
+                        break;
+                    case 4:
+                        var items = Enumerable.Range( step * 1000, random.Next( 1, 5 ) ).ToArray();
+                        var index = random.Next( expected.Count + 1 );
+                        expected.InsertRange( index, items );
+                        deque.InsertRange( index, items );
+                        break;
+                    case 5:
+                        var at = random.Next( expected.Count + 1 );
+                        expected.Insert( at, step );
+                        deque.Insert( at, step );
+                        break;
+                }
+
+                Assert.HasCount( expected.Count, deque );
+                CollectionAssert.AreEqual( expected, deque.Select( x => x ).ToList(), $"seed {seed}, step {step}" );
+
+                for ( var i = 0; i < expected.Count; i++ )
+                    Assert.AreEqual( expected[i], deque[i] );
+            }
+        }
+    }
+
+    [TestMethod]
+    [DataRow( 0, 3, "3,4,5,6,7" )] // from the start
+    [DataRow( 5, 3, "0,1,2,3,4" )] // from the end
+    [DataRow( 4, 2, "0,1,2,3,6,7" )] // from the second half
+    [DataRow( 0, 8, "" )]
+    public void Should_remove_range_when_buffer_wraps( int index, int count, string output )
+    {
+        var deque = new Deque<int>( 8 );
+        deque.AddRangeLast( [3, 4, 5, 6, 7] );
+        deque.AddRangeFirst( [0, 1, 2] );
+
+        deque.RemoveRange( index, count );
+
+        Assert.AreEqual( output, string.Join( ",", deque.Select( x => x ) ) );
+    }
+
+    [TestMethod]
+    public void Should_change_capacity()
+    {
+        var deque = new Deque<int>( 4 );
+        deque.AddRangeLast( [1, 2] );
+        deque.AddFirst( 0 );
+
+        deque.Capacity = 20;
+
+        Assert.AreEqual( 32, deque.Capacity );
+        CollectionAssert.AreEqual( new[] { 0, 1, 2 }, deque.ToArray() );
+
+        Assert.ThrowsExactly<InvalidOperationException>( () => deque.Capacity = 2 );
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>( () => deque.Capacity = -1 );
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>( () => new Deque<int>( -1 ) );
+    }
+
+    [TestMethod]
+    public void Should_clear_when_buffer_wraps()
+    {
+        var deque = new Deque<int>( 4 );
+        deque.AddLast( 1 );
+        deque.AddFirst( 0 );
+
+        deque.Clear();
+        deque.AddLast( 5 );
+
+        Assert.AreEqual( 5, deque[0] );
+        Assert.HasCount( 1, deque );
+    }
+
+    [TestMethod]
+    public void Should_throw_when_empty()
+    {
+        var deque = new Deque<int>();
+
+        Assert.ThrowsExactly<InvalidOperationException>( () => deque.RemoveFirst() );
+        Assert.ThrowsExactly<InvalidOperationException>( () => deque.RemoveLast() );
+        Assert.ThrowsExactly<InvalidOperationException>( () => deque.RemoveRange( 0, 1 ) );
+    }
+
+    [TestMethod]
+    public void Should_validate_indexes_and_arguments()
+    {
+        var deque = new Deque<int>( [1, 2, 3] );
+
+        Assert.ThrowsExactly<IndexOutOfRangeException>( () => deque[3] );
+        Assert.ThrowsExactly<IndexOutOfRangeException>( () => deque[3] = 0 );
+        Assert.ThrowsExactly<IndexOutOfRangeException>( () => deque.RemoveRange( 2, 2 ) );
+        Assert.ThrowsExactly<IndexOutOfRangeException>( () => deque.InsertRange( 4, [1] ) );
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>( () => deque.InsertRange( 0, [1], 1, 1 ) );
+        Assert.ThrowsExactly<ArgumentNullException>( () => deque.CopyTo( null, 0 ) );
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>( () => deque.CopyTo( new int[3], -1 ) );
+        Assert.ThrowsExactly<ArgumentException>( () => deque.CopyTo( new int[3], 1 ) );
+    }
+
+    [TestMethod]
+    public void Should_return_index_and_removal_result()
+    {
+        var deque = new Deque<string>( ["a", "b", "a"] );
+
+        Assert.AreEqual( 0, deque.IndexOf( "a" ) );
+        Assert.AreEqual( -1, deque.IndexOf( "z" ) );
+        Assert.IsFalse( deque.Remove( "z" ) );
+        Assert.IsFalse( deque.IsReadOnly );
+    }
 }

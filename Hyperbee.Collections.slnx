@@ -21,6 +21,7 @@
   </Folder>
   <Folder Name="/Solution Tests/">
     <Project Path="test/Hyperbee.Collections.Benchmark/Hyperbee.Collections.Benchmark.csproj" />
+    <Project Path="test/Hyperbee.Collections.NetStandard.Tests/Hyperbee.Collections.NetStandard.Tests.csproj" />
     <Project Path="test/Hyperbee.Collections.Tests/Hyperbee.Collections.Tests.csproj" />
   </Folder>
   <Project Path="src/Hyperbee.Collections/Hyperbee.Collections.csproj" />
