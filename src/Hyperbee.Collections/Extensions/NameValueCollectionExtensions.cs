@@ -9,11 +9,12 @@ public static class NameValueCollectionExtensions
         comparer ??= StringComparer.OrdinalIgnoreCase;
         var values = new Dictionary<string, object>( comparer );
 
-        foreach ( var key in collection.AllKeys )
+        foreach ( var name in collection.AllKeys )
         {
-            var value = collection[key];
+            var value = collection[name];
+            var key = name ?? string.Empty; // a dictionary key cannot be null
 
-            if ( !values.ContainsKey( key! ) )
+            if ( !values.ContainsKey( key ) )
             {
                 values[key] = value;
                 continue;

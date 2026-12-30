@@ -116,7 +116,7 @@ public class DisjointSet<T> : IDisjointSet<T>
     {
         // expensive
         var representative = Find( item );
-        return _parent.Keys.Where( x => Find( x ).Equals( representative ) );
+        return _parent.Keys.Where( x => _comparer.Equals( Find( x ), representative ) );
     }
 
     public bool Union( T item1, T item2 )

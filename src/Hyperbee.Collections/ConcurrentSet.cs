@@ -43,11 +43,11 @@ public class ConcurrentSet<T> : IConcurrentSet<T>
         if ( comparer == null )
             throw new ArgumentNullException( nameof( comparer ) );
 
-        _dictionary = new ConcurrentDictionary<T, int>( ToKeyValuePairs( collection ), comparer );
+        _dictionary = new ConcurrentDictionary<T, int>( ToKeyValuePairs( collection, comparer ), comparer );
     }
 
-    private static IEnumerable<KeyValuePair<T, int>> ToKeyValuePairs( IEnumerable<T> collection )
-        => collection.Distinct().Select( key => new KeyValuePair<T, int>( key, KeyHash( key ) ) );
+    private static IEnumerable<KeyValuePair<T, int>> ToKeyValuePairs( IEnumerable<T> collection, IEqualityComparer<T> comparer = null )
+        => collection.Distinct( comparer ).Select( key => new KeyValuePair<T, int>( key, KeyHash( key ) ) );
 
     private static int KeyHash( T item ) => item?.GetHashCode() ?? 0;
 
@@ -59,19 +59,18 @@ public class ConcurrentSet<T> : IConcurrentSet<T>
 
     public void CopyTo( T[] array, int arrayIndex )
     {
-        if ( array == null || arrayIndex >= array.Length )
+        if ( array == null )
+            throw new ArgumentNullException( nameof( array ) );
+
+        if ( arrayIndex < 0 || arrayIndex > array.Length )
             throw new ArgumentOutOfRangeException( nameof( arrayIndex ) );
 
-        if ( _dictionary.IsEmpty )
-            return;
+        var keys = _dictionary.Keys; // a snapshot, so the size check holds
 
-        foreach ( var key in _dictionary.Keys )
-        {
-            array[arrayIndex++] = key;
+        if ( array.Length - arrayIndex < keys.Count )
+            throw new ArgumentException( "Insufficient space in the target array." );
 
-            if ( arrayIndex >= array.Length )
-                break;
-        }
+        keys.CopyTo( array, arrayIndex );
     }
 
     public int Count => _dictionary.Count;
@@ -81,7 +80,7 @@ public class ConcurrentSet<T> : IConcurrentSet<T>
 
     public bool Remove( T item ) => _dictionary.Remove( item, out var _ );
 
-    public bool TryAdd( T item ) => _dictionary.TryAdd( item, item.GetHashCode() );
+    public bool TryAdd( T item ) => _dictionary.TryAdd( item, KeyHash( item ) );
     public bool TryRemove( T item ) => _dictionary.TryRemove( item, out _ );
 
     public IEnumerator<T> GetEnumerator() => _dictionary.Keys.GetEnumerator();
