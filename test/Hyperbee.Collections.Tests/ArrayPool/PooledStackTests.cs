@@ -108,4 +108,41 @@ public class PooledStackTests
 
         Assert.IsTrue( exception, "Expected ObjectDisposedException was not thrown" );
     }
+
+    [TestMethod]
+    public void PushAndPop_ShouldKeepOrder_WhenStackGrowsAndIsReused()
+    {
+        using var stack = new PooledStack<int>( 1 );
+
+        for ( var i = 0; i < 100; i++ )
+            stack.Push( i );
+
+        for ( var i = 99; i >= 0; i-- )
+            Assert.AreEqual( i, stack.Pop() );
+
+        stack.Push( 7 );
+        stack.Clear();
+        stack.Push( 8 );
+
+        Assert.AreEqual( 1, stack.Count );
+        Assert.AreEqual( 8, stack.Peek() );
+    }
+
+    [TestMethod]
+    public void Peek_ShouldThrow_WhenStackIsEmpty()
+    {
+        using var stack = new PooledStack<int>();
+
+        Assert.ThrowsExactly<InvalidOperationException>( () => stack.Peek() );
+    }
+
+    [TestMethod]
+    public void Dispose_ShouldBeSafeToCallTwice()
+    {
+        var stack = new PooledStack<int>();
+        stack.Dispose();
+        stack.Dispose();
+
+        Assert.ThrowsExactly<ObjectDisposedException>( () => stack.Count );
+    }
 }

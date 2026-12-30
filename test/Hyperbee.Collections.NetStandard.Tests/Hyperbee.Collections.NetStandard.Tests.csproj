@@ -1,0 +1,31 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Runs the unit tests against the netstandard2.1 build of the library. That build
+    has code the net10.0 and net11.0 builds leave out: OrderedDictionary, and the
+    fallbacks in ThrowIf and BitOps.
+
+    netstandard2.1 has no test host, so this project runs on the executable targets
+    and SetTargetFramework selects the netstandard2.1 library.
+  -->
+  <PropertyGroup>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Hyperbee.Collections.Tests</RootNamespace>
+    <TargetFrameworks>net11.0;net10.0</TargetFrameworks>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\Hyperbee.Collections.Tests\**\*.cs"
+             Exclude="..\Hyperbee.Collections.Tests\bin\**;..\Hyperbee.Collections.Tests\obj\**"
+             LinkBase="Shared" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="MSTest.TestFramework" />
+    <PackageReference Include="MSTest.TestAdapter" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Hyperbee.Collections\Hyperbee.Collections.csproj"
+                      SetTargetFramework="TargetFramework=netstandard2.1"
+                      SkipGetTargetFrameworkProperties="true" />
+  </ItemGroup>
+</Project>
