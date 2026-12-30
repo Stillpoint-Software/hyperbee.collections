@@ -22,18 +22,8 @@
     <None Include="$(MSBuildThisFileDirectory)Ordered-Set.md" />
     <None Include="$(MSBuildThisFileDirectory)Extension-Methods.md" />
     <None Include="$(MSBuildThisFileDirectory)Getting-Started.md" />
+    <None Include="$(MSBuildThisFileDirectory)Introduction.md" />
+    <None Include="$(MSBuildThisFileDirectory)Overview.md" />
     <None Include="$(MSBuildThisFileDirectory)Ordered-Dictionary.md" />
-    <None Include="$(MSBuildThisFileDirectory)Reference.md" />
-    <None Include="$(MSBuildThisFileDirectory)reference\AhoCorasick-Trie.md" />
-    <None Include="$(MSBuildThisFileDirectory)reference\Concurrent-Set.md" />
-    <None Include="$(MSBuildThisFileDirectory)reference\Deque.md" />
-    <None Include="$(MSBuildThisFileDirectory)reference\Disjoint-Set.md" />
-    <None Include="$(MSBuildThisFileDirectory)reference\Dynamic-Dictionary.md" />
-    <None Include="$(MSBuildThisFileDirectory)reference\Extensions.md" />
-    <None Include="$(MSBuildThisFileDirectory)reference\Linked-Dictionary.md" />
-    <None Include="$(MSBuildThisFileDirectory)reference\Ordered-Dictionary.md" />
-    <None Include="$(MSBuildThisFileDirectory)reference\Ordered-Set.md" />
-    <None Include="$(MSBuildThisFileDirectory)reference\Pooled-Array.md" />
-    <None Include="$(MSBuildThisFileDirectory)reference\Pooled-Stack.md" />
   </ItemGroup>
 </Project>

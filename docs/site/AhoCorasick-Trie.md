@@ -1,18 +1,21 @@
 ---
 layout: default
-title: AhoCorasick Trie
+title: AhoCorasickTrie
 description: "Find every occurrence of many phrases in a text with one pass, using AhoCorasickTrie. Supports tags and case-insensitive matching."
-nav_order: 3
+parent: Reference
+nav_order: 1
 ---
 
-# AhoCorasick Trie
+# AhoCorasickTrie
 
 `AhoCorasickTrie<TTag>` finds every occurrence of many phrases in a text. It reads the text once, however many phrases you add, and returns
 the tag you stored with each phrase. It uses the [Aho-Corasick algorithm](https://en.wikipedia.org/wiki/Aho%E2%80%93Corasick_algorithm).
 
-For signatures, see the [AhoCorasickTrie reference](reference/AhoCorasick-Trie.html).
+**Namespace:** `Hyperbee.Collections`
 
-## Find phrases
+## Usage examples
+
+### Find phrases
 
 Add each phrase with a tag, then call `Find`:
 
@@ -33,7 +36,7 @@ foreach ( var match in trie.Find( "access denied after timeout" ) )
 
 A tag can be any type, such as an enum, a record, or a delegate. If you add the same phrase twice, each tag is returned.
 
-## Ignore case
+### Ignore case
 
 ```csharp
 using Hyperbee.Collections;
@@ -46,7 +49,7 @@ Console.WriteLine( trie.Find( "ERROR: disk full" ).Count() ); // 1
 
 Characters are compared in lowercase, with the rules of the invariant culture.
 
-## Search without tags
+### Search without tags
 
 Use the class without a type argument when you only need the positions:
 
@@ -68,7 +71,7 @@ foreach ( var match in trie.Find( text ) )
 // fish
 ```
 
-## Handle matches that overlap
+### Handle matches that overlap
 
 `Find` returns every match, including matches inside other matches. They come in the order in which they end. When several end at the same
 character, the longest comes first.
@@ -118,7 +121,7 @@ foreach ( var match in trie.Find( "The New York Times" ).OrderBy( m => m.Index )
 // newspaper
 ```
 
-## Match whole words only
+### Match whole words only
 
 `Find` also matches inside words. Check the characters around a match to keep whole words:
 
@@ -142,7 +145,7 @@ bool IsWholeWord( FindResult<string> match )
 }
 ```
 
-## Stop after the first match
+### Stop after the first match
 
 `Find` searches as you enumerate it. If you only need to know whether any phrase occurs, use `Any`, and the rest of the text is not read:
 
@@ -158,7 +161,7 @@ Console.WriteLine( trie.Find( "error: disk full" ).Any() ); // True
 If that is all you need, [`SearchValues<string>`](https://learn.microsoft.com/dotnet/api/system.buffers.searchvalues) on .NET 9 or later is a
 better fit.
 
-## Search from several threads
+### Search from several threads
 
 The first search after a call to `Add` builds the links between phrases. Add every phrase and run one search before you share the trie. After
 that, searches only read the trie, so threads can search it at the same time.
@@ -177,3 +180,79 @@ Console.WriteLine( lines.AsParallel().Count( line => trie.Find( line ).Any() ) )
 ```
 
 Don't call `Add` while a search is running.
+
+## AhoCorasickTrie&lt;TTag&gt;
+
+```csharp
+public class AhoCorasickTrie<TTag>
+```
+
+### Constructors
+
+```csharp
+public AhoCorasickTrie();
+public AhoCorasickTrie( bool ignoreCase );
+```
+
+Without `ignoreCase`, the trie is case-sensitive. With `true`, characters are compared after `char.ToLowerInvariant`.
+
+### Add
+
+```csharp
+public void Add( string match, TTag tag );
+```
+
+Adds a phrase and the tag to return with it. You can add more phrases after a search.
+
+- Adding a phrase again adds a second tag. Both are returned for each match.
+- An empty phrase never matches.
+- A `null` phrase throws a `NullReferenceException`.
+
+### Find
+
+```csharp
+public IEnumerable<FindResult<TTag>> Find( string text );
+```
+
+Returns every match, including overlapping ones, in the order in which they end. When several end at the same character, the longest comes
+first.
+
+- The search runs while you enumerate the result, and again each time you enumerate it.
+- The first search after `Add` also builds the links between phrases. That step is not thread-safe.
+- A `null` text throws a `NullReferenceException` when you enumerate the result.
+
+## AhoCorasickTrie
+
+```csharp
+public class AhoCorasickTrie : AhoCorasickTrie<string>
+```
+
+The same trie with `string` tags, and a method to add a phrase without a tag.
+
+```csharp
+public AhoCorasickTrie();
+public AhoCorasickTrie( bool ignoreCase );
+
+public void Add( string match );
+```
+
+The `Tag` of a phrase added this way is `null`.
+
+## FindResult&lt;TTag&gt;
+
+```csharp
+public struct FindResult<TTag>
+{
+    public int Index;
+    public int Length;
+    public int Overlap;
+    public TTag Tag;
+}
+```
+
+| Field | Description |
+|-------|-------------|
+| `Index` | Where the match starts in the text. |
+| `Length` | The length of the phrase. |
+| `Overlap` | `0` when no longer piece of text that ends at the same character is the start of a phrase. Otherwise, the number of longer pieces that are. |
+| `Tag` | The tag added with the phrase. |

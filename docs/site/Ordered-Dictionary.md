@@ -1,19 +1,23 @@
 ---
 layout: default
-title: Ordered Dictionary
+title: OrderedDictionary
 description: "A dictionary that keeps insertion order for projects on netstandard2.1, and how to move to the type built into .NET 9 and later."
-nav_order: 9
+parent: Reference
+nav_order: 7
 ---
 
-# Ordered Dictionary
+# OrderedDictionary
 
 `OrderedDictionary<TKey, TValue>` is a dictionary that keeps the order in which you added the keys. You can also read, insert, and remove
 by index.
 
-It is only in the `netstandard2.1` build of the package. It is not thread-safe. For signatures, see the
-[OrderedDictionary reference](reference/Ordered-Dictionary.html).
+It is only in the `netstandard2.1` build of the package. It is not thread-safe.
 
-## Check which type you get
+**Namespace:** `Hyperbee.Collections`
+
+## Usage examples
+
+### Check which type you get
 
 | Your project targets | Use |
 |----------------------|-----|
@@ -21,7 +25,7 @@ It is only in the `netstandard2.1` build of the package. It is not thread-safe. 
 | .NET 9 | The built-in `System.Collections.Generic.OrderedDictionary<TKey, TValue>`. The package's type is there too, so write the full namespace. |
 | .NET 10 and later | The built-in type. The package doesn't include its own. |
 
-## Add and read values
+### Add and read values
 
 ```csharp
 using Hyperbee.Collections;
@@ -42,7 +46,7 @@ foreach ( var (name, seconds) in steps )
 
 Setting `steps["build"]` again changes the value and keeps its place.
 
-## Use the index
+### Use the index
 
 ```csharp
 using Hyperbee.Collections;
@@ -62,7 +66,7 @@ If the keys are `int`, `dictionary[1]` means the second item, not the key `1`. C
 
 `Keys` and `Values` don't promise insertion order. Enumerate the dictionary itself when order matters.
 
-## Move to the built-in type
+### Move to the built-in type
 
 | Hyperbee.Collections | Built in |
 |----------------------|----------|
@@ -71,3 +75,95 @@ If the keys are `int`, `dictionary[1]` means the second item, not the key `1`. C
 | `IndexOfKey( key )` | `IndexOf( key )` |
 | `Insert( index, key, value )` | The same |
 | `RemoveAt( index )` | The same |
+
+These types are only in the `netstandard2.1` build. On .NET 9 and later, use the built-in
+[`System.Collections.Generic.OrderedDictionary<TKey, TValue>`](https://learn.microsoft.com/dotnet/api/system.collections.generic.ordereddictionary-2).
+
+## OrderedDictionary&lt;TKey, TValue&gt;
+
+```csharp
+public class OrderedDictionary<TKey, TValue> : IOrderedDictionary<TKey, TValue>
+```
+
+### Constructors
+
+```csharp
+public OrderedDictionary();
+public OrderedDictionary( int capacity );
+public OrderedDictionary( IEqualityComparer<TKey> comparer );
+public OrderedDictionary( int capacity, IEqualityComparer<TKey> comparer );
+```
+
+A negative capacity throws an `ArgumentOutOfRangeException`. A `null` comparer means the default one.
+
+### Properties
+
+```csharp
+public int Count { get; }
+public bool IsReadOnly { get; }
+public ICollection<TKey> Keys { get; }
+public ICollection<TValue> Values { get; }
+```
+
+The order of `Keys` and `Values` is not guaranteed. `IsReadOnly` is always `false`.
+
+### Indexers
+
+```csharp
+public TValue this[TKey key] { get; set; }
+public TValue this[int index] { get; set; }
+```
+
+By key: getting a key that doesn't exist throws a `KeyNotFoundException`. Setting one adds it at the end. Setting a key that exists keeps its
+place.
+
+By index: gets or sets the value at a position, and keeps the key. An index outside the dictionary throws an `ArgumentOutOfRangeException`.
+
+When `TKey` is `int`, `dictionary[1]` uses the second one. Cast to `IDictionary<int, TValue>` to use the key.
+
+### Add and Insert
+
+```csharp
+public void Add( TKey key, TValue value );
+public void Insert( int index, TKey key, TValue value );
+```
+
+`Add` adds at the end. `Insert` adds before `index`. Both throw an `ArgumentException` if the key exists. `Insert` throws an
+`ArgumentOutOfRangeException` if `index` is negative or more than `Count`.
+
+### Remove, RemoveAt, and Clear
+
+```csharp
+public bool Remove( TKey key );
+public void RemoveAt( int index );
+public void Clear();
+```
+
+`Remove` returns `false` if the key doesn't exist. `RemoveAt` throws an `ArgumentOutOfRangeException` for an index outside the dictionary.
+
+### Search
+
+```csharp
+public bool ContainsKey( TKey key );
+public bool TryGetValue( TKey key, out TValue value );
+public int IndexOfKey( TKey key );
+```
+
+`IndexOfKey` returns `-1` if the key doesn't exist. It checks the keys one by one.
+
+### Enumerate
+
+Enumerating the dictionary returns the items in order.
+
+## IOrderedDictionary&lt;TKey, TValue&gt;
+
+```csharp
+public interface IOrderedDictionary<TKey, TValue> : IDictionary<TKey, TValue>
+{
+    TValue this[int index] { get; set; }
+
+    void Insert( int index, TKey key, TValue value );
+    int IndexOfKey( TKey key );
+    void RemoveAt( int index );
+}
+```

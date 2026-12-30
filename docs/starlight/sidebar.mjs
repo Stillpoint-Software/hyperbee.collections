@@ -13,15 +13,18 @@ export function readPages(dir) {
     }));
 }
 
+// The top level of the sidebar, in order. Every page names one of these as its parent, so no entry stands alone.
+const groups = ['Guide', 'Reference'];
+
 // Builds the sidebar from the front matter the pages already carry:
-// title, nav_order, and parent (the title of the parent page).
+// title, nav_order, and parent (a group, or the title of the parent page).
 export function sidebarFromFrontMatter(dir) {
   const pages = readPages(dir);
 
   const titles = new Set(pages.map((page) => page.title));
   for (const page of pages) {
-    if (page.parent && !titles.has(page.parent)) {
-      throw new Error(`${page.slug}.md: no page is titled "${page.parent}" (its parent)`);
+    if (!groups.includes(page.parent) && !titles.has(page.parent)) {
+      throw new Error(`${page.slug}.md: parent must be ${groups.join(' or ')}, or the title of a page, not "${page.parent}"`);
     }
   }
 
@@ -36,7 +39,7 @@ export function sidebarFromFrontMatter(dir) {
           : { label: page.title, slug: page.slug };
       });
 
-  return childrenOf(undefined);
+  return groups.map((group) => ({ label: group, items: childrenOf(group) }));
 }
 
 const order = (page) => Number(page.nav_order ?? Number.MAX_SAFE_INTEGER);

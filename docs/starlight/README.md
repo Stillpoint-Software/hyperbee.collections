@@ -31,12 +31,15 @@ Add a Markdown file under `docs/site` with this front matter:
 ---
 title: My Page
 description: One sentence that says what the page answers.
-parent: Overview   # optional: the title of the parent page
+parent: Reference   # a group in the sidebar, Guide or Reference, or the title of a parent page
 nav_order: 5
 ---
 ```
 
-The build fails if `title` or `description` is missing.
+The build fails if `title` or `description` is missing, or if `parent` is not a group or a page.
+The groups are listed in `sidebar.mjs`.
+
+A page in Reference starts with usage examples, followed by the signatures.
 
 ## AI and search discovery
 

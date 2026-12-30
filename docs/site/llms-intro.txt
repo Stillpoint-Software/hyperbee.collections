@@ -1,6 +1,6 @@
 # Hyperbee.Collections
 
-> Collection types that .NET does not include: AhoCorasickTrie, ConcurrentSet, Deque, DisjointSet, DynamicDictionary, LinkedDictionary, OrderedSet, PooledArray, and PooledStack. MIT licensed. Targets net11.0, net10.0, and netstandard2.1.
+> Additional .NET collection classes: AhoCorasickTrie, ConcurrentSet, Deque, DisjointSet, DynamicDictionary, LinkedDictionary, OrderedSet, PooledArray, and PooledStack. MIT licensed. Targets net11.0, net10.0, and netstandard2.1.
 
 - Install: `dotnet add package Hyperbee.Collections`
 - Namespaces: `Hyperbee.Collections` for most types, `Hyperbee.Collections.ArrayPool` for `PooledArray<T>` and `PooledStack<T>`, and `Hyperbee.Collections.Extensions` for extension methods such as `LinkedDictionary.Enter`.

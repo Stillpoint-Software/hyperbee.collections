@@ -11,7 +11,7 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Copyright>Stillpoint Software, Inc.</Copyright>
     <Title>Hyperbee Collections</Title>
-    <Description>Collection types that .NET does not include: scoped dictionaries (LinkedDictionary), Deque, ConcurrentSet, OrderedSet, DisjointSet (union-find), AhoCorasickTrie for multi-phrase text search, and ArrayPool-backed PooledArray and PooledStack.</Description>
+    <Description>Additional .NET collection classes: scoped dictionaries (LinkedDictionary), Deque, ConcurrentSet, OrderedSet, DisjointSet (union-find), AhoCorasickTrie for multi-phrase text search, and ArrayPool-backed PooledArray and PooledStack.</Description>
     <RepositoryUrl>https://github.com/Stillpoint-Software/Hyperbee.Collections</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReleaseNotes>https://github.com/Stillpoint-Software/hyperbee.collections/releases/latest</PackageReleaseNotes>

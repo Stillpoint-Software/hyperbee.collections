@@ -5,7 +5,7 @@ description: "Collection types for .NET: scoped dictionaries, a double-ended que
 nav_order: 1
 tableOfContents: false
 hero:
-  title: The collections .NET leaves out
+  title: Additional .NET collection classes
   tagline: Scoped dictionaries, double-ended queues, multi-phrase search, union-find, and pooled arrays in one small package.
   image:
     alt: Hyperbee logo
@@ -15,8 +15,8 @@ hero:
     - text: Get started
       link: Getting-Started.html
       icon: right-arrow
-    - text: Open the reference
-      link: Reference.html
+    - text: See all the types
+      link: Overview.html
       icon: open-book
       variant: secondary
     - text: View on GitHub
@@ -64,20 +64,6 @@ There are also [extension methods](Extension-Methods.html) for common .NET types
 
 `OrderedDictionary<TKey, TValue>` is only in the `netstandard2.1` build. On .NET 10 and later, use the built-in type with the same name in
 `System.Collections.Generic`. A .NET 9 project sees both types, so write the full namespace of the one you want.
-
-## When to use it
-
-**Use Hyperbee.Collections when:**
-
-- You search text for many phrases at once and need to know which phrase matched, and where.
-- You need scoped values that can be masked and restored, such as settings or variables.
-- You need a double-ended queue, a union-find structure, or a concurrent set, which .NET does not include.
-
-**Use something else when:**
-
-- **You only need to know where the first of several phrases occurs.** Use [`SearchValues<string>`](https://learn.microsoft.com/dotnet/api/system.buffers.searchvalues) on .NET 9 or later.
-- **You add at one end only.** Use the built-in `Queue<T>` or `Stack<T>`.
-- **You need union or intersection on a set shared between threads.** Use a `HashSet<T>` with a lock. `ConcurrentSet<T>` does not implement `ISet<T>`.
 
 ## Credits
 

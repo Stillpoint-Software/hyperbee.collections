@@ -1,7 +1,6 @@
 # Hyperbee.Collections
 
-`Hyperbee.Collections` adds collection types that .NET does not include, such as a scoped dictionary, a double-ended queue,
-multi-phrase text search, and union-find.
+Additional .NET collection classes, such as a scoped dictionary, a double-ended queue, multi-phrase text search, and union-find.
 
 ```
 dotnet add package Hyperbee.Collections
@@ -21,8 +20,8 @@ foreach ( var match in trie.Find( "Error: connection timeout" ) )
 // network at 18
 ```
 
-Targets `net11.0`, `net10.0`, and `netstandard2.1`. MIT licensed. [Get started](https://stillpoint-software.github.io/hyperbee.collections/Getting-Started.html), or open the
-[reference](https://stillpoint-software.github.io/hyperbee.collections/Reference.html).
+Targets `net11.0`, `net10.0`, and `netstandard2.1`. MIT licensed. [Get started](https://stillpoint-software.github.io/hyperbee.collections/Getting-Started.html), or see the
+[overview of all types](https://stillpoint-software.github.io/hyperbee.collections/Overview.html).
 
 ## When to use it
 
@@ -30,7 +29,7 @@ Targets `net11.0`, `net10.0`, and `netstandard2.1`. MIT licensed. [Get started](
 
 - You search text for many phrases at once and need to know which phrase matched, and where.
 - You need scoped values that can be masked and restored, such as settings or variables.
-- You need a double-ended queue, a union-find structure, or a concurrent set, which .NET does not include.
+- You need a double-ended queue, a union-find structure, or a set that threads can share.
 
 **Use something else when:**
 

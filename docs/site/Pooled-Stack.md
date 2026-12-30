@@ -1,18 +1,23 @@
 ---
 layout: default
-title: Pooled Stack
+title: PooledStack
 description: "A stack for .NET that rents its storage from ArrayPool, to reduce allocations."
-nav_order: 12
+parent: Reference
+nav_order: 10
 ---
 
-# Pooled Stack
+# PooledStack
 
 `PooledStack<T>` is a stack that rents its storage from `ArrayPool<T>.Shared` instead of allocating it. Use it for temporary stacks in code
 that runs often, such as walking a tree without recursion.
 
-It is not thread-safe. For signatures, see the [PooledStack reference](reference/Pooled-Stack.html).
+It is not thread-safe.
 
-## Push and pop
+**Namespace:** `Hyperbee.Collections.ArrayPool`
+
+## Usage examples
+
+### Push and pop
 
 Dispose the stack to return its storage to the pool:
 
@@ -31,7 +36,7 @@ Console.WriteLine( stack.Count );  // 0
 
 `Pop` and `Peek` throw an `InvalidOperationException` when the stack is empty. There is no `TryPop`, so check `Count` first.
 
-## Walk a tree
+### Walk a tree
 
 ```csharp
 using Hyperbee.Collections.ArrayPool;
@@ -59,7 +64,7 @@ while ( stack.Count > 0 )
 record Node( string Name, params Node[] Children );
 ```
 
-## Use it again
+### Use it again
 
 `Clear` removes the items and keeps the storage, so you can use the same stack for the next piece of work:
 
@@ -75,3 +80,60 @@ Console.WriteLine( stack.Count ); // 0
 
 The stack grows when it is full. Pass a capacity to the constructor to avoid copying. You can't enumerate the stack. If you need that, use a
 [`PooledArray<T>`](Pooled-Array.html).
+
+## PooledStack&lt;T&gt;
+
+```csharp
+public class PooledStack<T> : IDisposable
+```
+
+After `Dispose`, every other member throws an `ObjectDisposedException`. The stack can't be enumerated.
+
+### Constructor
+
+```csharp
+public PooledStack( int initialCapacity = 16 );
+```
+
+Rents storage for at least `initialCapacity` items from `ArrayPool<T>.Shared`.
+
+### Count
+
+```csharp
+public int Count { get; }
+```
+
+The number of items.
+
+### Push
+
+```csharp
+public void Push( T item );
+```
+
+Adds an item on top. The stack grows when it is full.
+
+### Pop and Peek
+
+```csharp
+public T Pop();
+public T Peek();
+```
+
+Return the top item. `Pop` also removes it. Both throw an `InvalidOperationException` if the stack is empty.
+
+### Clear
+
+```csharp
+public void Clear();
+```
+
+Removes all items and keeps the storage.
+
+### Dispose
+
+```csharp
+public void Dispose();
+```
+
+Clears the storage and returns it to the pool. Calling it again does nothing.
