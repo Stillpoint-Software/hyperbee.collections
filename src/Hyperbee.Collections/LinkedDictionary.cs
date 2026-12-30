@@ -84,7 +84,9 @@ public class LinkedDictionary<TKey, TValue> : ILinkedDictionary<TKey, TValue>
         ThrowIf.Null( inner );
 
         Comparer = inner.Comparer;
-        _nodes = new ConcurrentStack<LinkedDictionaryNode<TKey, TValue>>( inner.Nodes() );
+
+        // Nodes() lists the top scope first, but the stack puts the last item it receives on top
+        _nodes = new ConcurrentStack<LinkedDictionaryNode<TKey, TValue>>( inner.Nodes().Reverse() );
 
         if ( collection != null )
             Push( collection );
