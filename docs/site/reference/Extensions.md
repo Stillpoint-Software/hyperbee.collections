@@ -114,7 +114,7 @@ Copies the names and values to a dictionary. The default comparer is `StringComp
 
 - A name with several values gets one string, with commas between the values.
 - If two names in the collection are equal under `comparer`, the value is a `List<string>` with the value of each.
-- A `null` name throws an `ArgumentNullException`.
+- A `null` name becomes the empty string.
 
 The class is `NameValueCollectionExtensions`.
 

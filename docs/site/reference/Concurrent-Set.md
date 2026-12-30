@@ -81,8 +81,13 @@ Removes all items.
 public void CopyTo( T[] array, int arrayIndex );
 ```
 
-Copies the items into `array`, starting at `arrayIndex`. If they don't all fit, it copies as many as fit and doesn't throw. A `null` array, or
-an `arrayIndex` past its end, throws an `ArgumentOutOfRangeException`.
+Copies the items into `array`, starting at `arrayIndex`. The order is not guaranteed.
+
+| Exception | When |
+|-----------|------|
+| `ArgumentNullException` | `array` is `null` |
+| `ArgumentOutOfRangeException` | `arrayIndex` is negative or past the end of the array |
+| `ArgumentException` | The items don't fit |
 
 ### GetEnumerator
 

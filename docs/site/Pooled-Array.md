@@ -116,5 +116,4 @@ Console.WriteLine( string.Join( ", ", target ) ); // 2, 3
 
 `Resize` changes `Count`. A smaller size removes items from the end. You can also grow the array by setting an index past the end.
 
-Set every new item yourself when you grow the array. Storage from the pool isn't cleared, so new items can hold values that other code left
-there.
+New items, and items that you skip by setting an index past the end, have the default value of `T`.

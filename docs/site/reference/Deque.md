@@ -49,8 +49,8 @@ public T GetAt( int index );
 public void SetAt( int index, T item );
 ```
 
-The front is index `0`. `GetAt` and `SetAt` do the same as the indexer. An index of `Count` or more throws an `IndexOutOfRangeException`. A
-negative index is not checked.
+The front is index `0`. `GetAt` and `SetAt` do the same as the indexer. An index outside the deque throws an
+`IndexOutOfRangeException`.
 
 ### Add at an end
 
@@ -100,7 +100,7 @@ Insert before the item at `index`. Use `Count` to insert at the end.
 
 | Exception | When |
 |-----------|------|
-| `IndexOutOfRangeException` | `index` is more than `Count` |
+| `IndexOutOfRangeException` | `index` is negative or more than `Count` |
 | `ArgumentOutOfRangeException` | `fromIndex` is outside the collection |
 
 If `count` is more than the items that are left in the collection, the rest is added.
@@ -118,7 +118,8 @@ public void RemoveRange( int index, int count );
 | Exception | When |
 |-----------|------|
 | `InvalidOperationException` | The deque is empty (`RemoveAt`, `RemoveRange`) |
-| `IndexOutOfRangeException` | The range goes past the end |
+| `IndexOutOfRangeException` | `index` is negative, or the range goes past the end |
+| `ArgumentOutOfRangeException` | `count` is negative (`RemoveRange`) |
 
 ### Search
 
@@ -127,7 +128,7 @@ public bool Contains( T item );
 public int IndexOf( T item );
 ```
 
-`IndexOf` returns `-1` if the item isn't found. Items are compared with `Equals`.
+`IndexOf` returns `-1` if the item isn't found. Items are compared with `EqualityComparer<T>.Default`.
 
 ### Clear, CopyTo, and GetEnumerator
 

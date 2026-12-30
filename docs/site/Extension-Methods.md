@@ -73,7 +73,7 @@ Console.WriteLine( values["tag"] );  // a,b
 ```
 
 A name with several values becomes one string with commas, as `NameValueCollection` returns it. A value without a name, such as `?draft`,
-throws an `ArgumentNullException`.
+is stored under the empty string.
 
 ## Replace an item in a set
 

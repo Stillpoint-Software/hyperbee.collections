@@ -130,8 +130,8 @@ foreach ( var (key, value) in settings.EnumerateItems( LinkedNode.All ) )
 // all: host: localhost
 ```
 
-A `foreach` over the dictionary itself includes masked values, so a key can come up twice. Don't call LINQ methods such as `ToList` on it
-directly. Start from `EnumerateItems()`:
+A `foreach` over the dictionary itself includes masked values, so a key can come up twice. Most LINQ methods see
+the masked values too. Start from `EnumerateItems()`:
 
 ```csharp
 using Hyperbee.Collections;

@@ -46,7 +46,7 @@ if ( !deque.IsEmpty )
 }
 ```
 
-Check `IsEmpty` before you use `deque[^1]`. On an empty deque it is the index `-1`, which is not checked.
+On an empty deque, both throw an `IndexOutOfRangeException`.
 
 ## Use it as a queue or a stack
 

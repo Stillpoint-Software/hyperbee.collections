@@ -43,7 +43,7 @@ public T this[int index] { get; set; }
 ```
 
 Getting an index outside the array throws an `ArgumentOutOfRangeException`. Setting an index of `Count` or more grows the array, so that `index`
-is the last item. The items in between are not cleared, and can hold any value until you set them.
+is the last item. The items in between get the default value of `T`.
 
 ### Add and Insert
 
@@ -74,8 +74,8 @@ if it stays.
 public void Resize( int newSize );
 ```
 
-Sets `Count`. A smaller size removes items from the end. With a larger one, the new items are not cleared, and can hold any value until you set
-them. A negative size throws an `ArgumentOutOfRangeException`.
+Sets `Count`. A smaller size removes items from the end. With a larger one, the new items get the default value
+of `T`. A negative size throws an `ArgumentOutOfRangeException`.
 
 ### Sort
 
@@ -95,7 +95,8 @@ public ReadOnlySpan<T> AsReadOnlySpan();
 public ReadOnlySpan<T> AsReadOnlySpan( int start, int count );
 ```
 
-Return the items without copying them. Make sure that `start + count` is not more than `Count`, because this is not checked for you.
+Return the items without copying them. If `count` is more than the items that are left after `start`, the span ends at the last item. A `start` that
+is negative or more than `Count` throws an `ArgumentOutOfRangeException`.
 
 A span is only valid until the array grows or is disposed.
 

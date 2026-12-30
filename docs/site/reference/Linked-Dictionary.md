@@ -122,7 +122,7 @@ public bool Contains( LinkedNode linkedNode, TKey key );
 |--------------|---------------------|
 | `Current` | The top layer has the key |
 | `Single` | At least one layer has the key |
-| `All` | Every layer has the key |
+| `All` | Every layer has the key. Without layers, it is `false` |
 
 ### Remove
 
@@ -177,7 +177,8 @@ These methods aren't in the interface.
 
 ### Members of IDictionary
 
-`Keys` and `Values` are only available through `IDictionary<TKey, TValue>`. They return each visible key and value once.
+`Keys` and `Values` are only available through `IDictionary<TKey, TValue>`. They return each visible key and value once. `CopyTo`, which
+`ToList` and `ToArray` use, also copies only the visible items.
 
 ## LinkedNode
 
