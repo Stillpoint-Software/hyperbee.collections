@@ -52,13 +52,7 @@ public abstract class DynamicDictionaryBase<TValue> : DynamicObject, IEquatable<
 
     public override bool Equals( object obj )
     {
-        if ( obj is null )
-            return false;
-
-        if ( ReferenceEquals( this, obj ) )
-            return true;
-
-        return obj.GetType() == typeof( DynamicDictionary ) && Equals( (DynamicDictionary) obj );
+        return obj is DynamicDictionaryBase<TValue> other && Equals( other );
     }
 
     public override int GetHashCode() => _values?.GetHashCode() ?? 0;
