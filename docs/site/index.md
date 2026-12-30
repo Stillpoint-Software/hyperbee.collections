@@ -12,9 +12,13 @@ hero:
     light: ../starlight/src/assets/hyperbee-light.svg
     dark: ../starlight/src/assets/hyperbee-dark.svg
   actions:
-    - text: Browse the types
-      link: '#whats-included'
-      icon: down-arrow
+    - text: Get started
+      link: Getting-Started.html
+      icon: right-arrow
+    - text: Open the reference
+      link: Reference.html
+      icon: open-book
+      variant: secondary
     - text: View on GitHub
       link: https://github.com/Stillpoint-Software/hyperbee.collections
       icon: external
@@ -49,12 +53,14 @@ foreach ( var match in trie.Find( "Error: connection timeout" ) )
 | [`DisjointSet<T>`](Disjoint-Set.html) | A [union-find](https://en.wikipedia.org/wiki/Disjoint-set_data_structure) structure that tracks which items belong to the same group. |
 | [`DynamicDictionary`](Dynamic-Dictionary-Base.html) | A dictionary whose values can be read and written as dynamic properties. Derive from `DynamicDictionaryBase<TValue>` for one value type. |
 | [`LinkedDictionary<TKey, TValue>`](Linked-Dictionary.html) | A stack of dictionaries. Push a scope to mask earlier values, and pop it to restore them. |
-| `OrderedDictionary<TKey, TValue>` | A dictionary that keeps insertion order. Only for projects that use the `netstandard2.1` build. |
+| [`OrderedDictionary<TKey, TValue>`](Ordered-Dictionary.html) | A dictionary that keeps insertion order. Only for projects that use the `netstandard2.1` build. |
 | [`OrderedSet<T>`](Ordered-Set.html) | A set that keeps insertion order, based on `KeyedCollection`. |
 | [`PooledArray<T>`](Pooled-Array.html) | A growable array that rents its storage from `ArrayPool`. |
 | [`PooledStack<T>`](Pooled-Stack.html) | A stack that rents its storage from `ArrayPool`. |
 
 `PooledArray<T>` and `PooledStack<T>` are in the `Hyperbee.Collections.ArrayPool` namespace. The other types are in `Hyperbee.Collections`.
+
+There are also [extension methods](Extension-Methods.html) for common .NET types, such as `ParallelEachAsync` and `ToExpando`.
 
 `OrderedDictionary<TKey, TValue>` is only in the `netstandard2.1` build. On .NET 10 and later, use the built-in type with the same name in
 `System.Collections.Generic`. A .NET 9 project sees both types, so write the full namespace of the one you want.

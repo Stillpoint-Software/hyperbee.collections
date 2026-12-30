@@ -6,10 +6,14 @@
 - Namespaces: `Hyperbee.Collections` for most types, `Hyperbee.Collections.ArrayPool` for `PooledArray<T>` and `PooledStack<T>`, and `Hyperbee.Collections.Extensions` for extension methods such as `LinkedDictionary.Enter`.
 - `AhoCorasickTrie<TTag>` finds many phrases in one pass: `trie.Add( "timeout", tag )`, then `foreach ( var match in trie.Find( text ) )` with `match.Tag`, `match.Index`, and `match.Length`.
 - `Deque<T>` uses `AddFirst`, `AddLast`, `RemoveFirst`, and `RemoveLast`. There is no peek method. Read the ends with `deque[0]` and `deque[^1]`.
-- `LinkedDictionary<TKey, TValue>` is a stack of scopes. `Push` adds a scope that masks earlier values and `Pop` removes it. Setting a value changes the top scope. Use `linked[LinkedNode.Single, key] = value` to change the nearest scope that has the key.
+- `LinkedDictionary<TKey, TValue>` is a stack of scopes. `Push` adds a scope that masks earlier values and `Pop` removes it. Setting a value changes the top scope. Use `linked[LinkedNode.Single, key] = value` to change the nearest scope that has the key. Push a scope before you set a value.
+- List a `LinkedDictionary` with `linked.EnumerateItems()`. A `foreach` over it, or LINQ on it, also sees masked values. `new LinkedDictionary<TKey, TValue>( linked )` copies it with the scopes in the same order, but the scopes share their values with the original.
 - `ConcurrentSet<T>` implements `ICollection<T>`, not `ISet<T>`. `TryAdd` and `TryRemove` return `false` and don't throw.
-- `DisjointSet<T>` joins groups with `Union( a, b )` and checks them with `AreConnected( a, b )`. Add items with `TryAdd` first.
+- `DisjointSet<T>` joins groups with `Union( a, b )` and checks them with `AreConnected( a, b )`. Add items with `TryAdd` first. An unknown item throws.
 - `OrderedSet<T>.Add` throws if the item already exists. For `OrderedSet<int>`, `set[1]` finds the item equal to 1, not the second item. Cast to `IList<int>` to read by index.
-- Dispose `PooledArray<T>` and `PooledStack<T>` to return their arrays to the pool.
+- Dispose `PooledArray<T>` and `PooledStack<T>` to return their arrays to the pool. `PooledArray<T>.Remove( int )` removes by index, not by value. New items from `Resize` are not cleared.
+- `AhoCorasickTrie.Find` returns overlapping matches, and matches inside words. Filter them if you need whole words.
+- `DynamicDictionary`: `dict.Name` throws if the name is missing, and `dict["Name"]` returns `null`.
+- `Hyperbee.Collections.Extensions` also has `ParallelEachAsync`, `ToExpando`, `NameValueCollection.ToDictionary`, `ISet.AddOrUpdate`, `IsNullOrEmpty`, and `Array.GetDimensions`.
 - `OrderedDictionary<TKey, TValue>` is only in the netstandard2.1 build. On .NET 9 and later, use the built-in `System.Collections.Generic.OrderedDictionary<TKey, TValue>`.
 - Prefer `SearchValues<string>` when you only need the first position of any phrase, and `Queue<T>` or `Stack<T>` when you use one end only.

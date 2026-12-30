@@ -2,113 +2,153 @@
 layout: default
 title: Disjoint Set
 description: "Track which items belong to the same group with DisjointSet, a generic union-find structure for .NET. Useful for connected components."
-nav_order: 10
+nav_order: 6
 ---
 
 # Disjoint Set
 
-The `DisjointSet<T>` class is a data structure that tracks a partition of a set into disjoint (non-overlapping) subsets. It supports efficient union and find operations, making it useful for algorithms like Kruskal's Minimum Spanning Tree and connected components in graphs.
+`DisjointSet<T>` tracks which items belong to the same group. You join groups, and ask whether two items are in the same one. It is also
+called a [union-find](https://en.wikipedia.org/wiki/Disjoint-set_data_structure) structure. Use it for connected components, clustering, and
+Kruskal's minimum spanning tree.
 
-## Important
-The `DisjointSet<T>` class is not thread-safe. If used in a multithreaded environment, external synchronization is required.
+It is not thread-safe, not even for reading, because `Find` updates the structure. For signatures, see the
+[DisjointSet reference](reference/Disjoint-Set.html).
 
-## Properties
+## Join groups
 
-| Property | Description |
-|----------|-------------|
-| `Count` | The number of elements in the disjoint set. |
-| `Keys` | An enumerable collection of all elements in the disjoint set. |
+Add each item first. It starts as a group of its own. Then join groups with `Union`:
 
-## Methods
+```csharp
+using Hyperbee.Collections;
 
-| Method | Description |
-|--------|-------------|
-| `bool AreConnected(T item1, T item2)` | Returns `true` if two items share the same representative, or `false` if the items are in different groups. |
-| `bool TryAdd(T item)` | Adds a new element to the disjoint set as its own group. Returns `true` if the element was added, or `false` if it already exists. |
-| `bool TryAdd(IEnumerable<T> items)` | Adds multiple elements to the disjoint set, grouping them together. Returns `true` if at least one element was added, or `false` if all elements already exist. |
-| `T Find(T item)` | Finds the representative (root) of the group containing the specified element. Throws `InvalidOperationException` if the element does not exist. |
-| `IEnumerable<T> FindGroup(T item)` | Returns all elements in the group containing the specified element. |
-| `bool Union(T item1, T item2)` | Merges the groups containing the two specified elements. Returns `true` if the groups were merged, or `false` if they were already in the same group. |
+var set = new DisjointSet<int>();
+set.TryAdd( 1 );
+set.TryAdd( 2 );
+set.TryAdd( 3 );
 
-## Examples
+set.Union( 1, 2 );
 
-### Example 1: Basic Usage
+Console.WriteLine( set.AreConnected( 1, 2 ) ); // True
+Console.WriteLine( set.AreConnected( 1, 3 ) ); // False
+```
+
+`Union`, `Find`, `FindGroup`, and `AreConnected` throw an `InvalidOperationException` for an item that you didn't add.
+
+You can't remove an item or split a group. `Clear` removes everything.
+
+## Find the representative of a group
+
+Each group has one item that stands for it. Two items are in the same group when they have the same representative.
+
+```csharp
+using Hyperbee.Collections;
+
+var set = new DisjointSet<string>();
+set.TryAdd( "a" );
+set.TryAdd( "b" );
+set.TryAdd( "c" );
+
+set.Union( "b", "a" );
+set.Union( "c", "b" );
+
+Console.WriteLine( set.Find( "a" ) ); // c
+```
+
+`Union( item1, item2 )` keeps the representative of the group of `item1`.
+
+## Add a whole group
+
+Pass a collection to `TryAdd` to add its items as one group. If an item is already in the set, its group joins too:
+
+```csharp
+using Hyperbee.Collections;
+
+var set = new DisjointSet<string>();
+set.TryAdd( ["a", "b"] );
+set.TryAdd( ["b", "c"] );
+
+Console.WriteLine( set.AreConnected( "a", "c" ) ); // True
+```
+
+The return value only says whether a new item was added. Groups can be joined even when it is `false`.
+
+## List the groups
+
+`FindGroup` returns the members of one group. It checks every item in the set. To list all groups, group the items by their representative
+instead:
+
 ```csharp
 using Hyperbee.Collections;
 
 var set = new DisjointSet<int>();
 
-// Add elements to the set
-set.TryAdd(1);
-set.TryAdd(2);
-set.TryAdd(3);
+foreach ( var item in Enumerable.Range( 1, 5 ) )
+    set.TryAdd( item );
 
-// Union two elements
-set.Union(1, 2);
+set.Union( 1, 2 );
+set.Union( 4, 5 );
 
-// Find the representative of a group
-Console.WriteLine(set.Find(1)); // Outputs: 1
-Console.WriteLine(set.Find(2)); // Outputs: 1 (same group as 1)
+Console.WriteLine( string.Join( ", ", set.FindGroup( 1 ) ) ); // 1, 2
 
-// Check if two elements are in the same group
-Console.WriteLine(set.AreConnected(1, 2)); // Outputs: True
-Console.WriteLine(set.AreConnected(1, 3)); // Outputs: False
+foreach ( var group in set.Keys.ToList().GroupBy( set.Find ) )
+    Console.WriteLine( $"group {group.Key}: {string.Join( ", ", group )}" );
+
+// Output:
+// group 1: 1, 2
+// group 3: 3
+// group 4: 4, 5
 ```
 
-### Example 2: Adding Multiple Elements
+## Find connected components in a graph
+
 ```csharp
+using Hyperbee.Collections;
+
+var edges = new[] { ("a", "b"), ("b", "c"), ("x", "y") };
 var set = new DisjointSet<string>();
 
-// Add multiple elements and group them together
-set.TryAdd(new[] { "A", "B", "C" });
-
-// Find the representative of the group
-Console.WriteLine(set.Find("A")); // Outputs: A
-Console.WriteLine(set.Find("B")); // Outputs: A (same group as A)
-Console.WriteLine(set.Find("C")); // Outputs: A (same group as A)
-```
-
-### Example 3: Finding a Group
-```csharp
-var set = new DisjointSet<int>();
-
-// Add elements and union them
-set.TryAdd(1);
-set.TryAdd(2);
-set.TryAdd(3);
-set.Union(1, 2);
-
-// Find all elements in the group containing 1
-var group = set.FindGroup(1);
-Console.WriteLine(string.Join(", ", group)); // Outputs: 1, 2
-```
-
-### Example 4: Using a Custom Equality Comparer
-```csharp
-var set = new DisjointSet<string>(StringComparer.OrdinalIgnoreCase);
-
-// Add elements with case-insensitive comparison
-set.TryAdd("A");
-set.TryAdd("a"); // Will not be added because "A" already exists
-
-Console.WriteLine(set.Count); // Outputs: 1
-```
-
-### Example 5: Handling Union Events
-```csharp
-void OnUnion(string representative, string retired)
+foreach ( var (from, to) in edges )
 {
-    Console.WriteLine($"Union: {retired} merged into {representative}");
+    set.TryAdd( from );
+    set.TryAdd( to );
+    set.Union( from, to );
 }
 
-var set = new DisjointSet<string>(OnUnion);
-
-// Add elements and union them
-set.TryAdd("X");
-set.TryAdd("Y");
-set.Union("X", "Y"); // Outputs: Union: Y merged into X
+Console.WriteLine( set.AreConnected( "a", "c" ) ); // True
+Console.WriteLine( set.AreConnected( "a", "x" ) ); // False
 ```
 
-## Notes
-- The `DisjointSet<T>` class uses path compression in the `Find` method to optimize subsequent operations.
-- The `FindGroup` method is computationally expensive as it iterates through all elements to find those in the same group.
+`Union` returns `false` when both items were already in the same group. In a graph, that means the edge closes a cycle.
+
+## React when groups join
+
+Pass a delegate to keep data for each group up to date. It gets the representative that stays and the one that is no longer used:
+
+```csharp
+using Hyperbee.Collections;
+
+var sizes = new Dictionary<string, int> { ["x"] = 1, ["y"] = 1 };
+
+var set = new DisjointSet<string>( ( representative, retired ) =>
+{
+    sizes[representative] += sizes[retired];
+    sizes.Remove( retired );
+} );
+
+set.TryAdd( "x" );
+set.TryAdd( "y" );
+set.Union( "x", "y" );
+
+Console.WriteLine( sizes["x"] ); // 2
+```
+
+## Choose how items are compared
+
+```csharp
+using Hyperbee.Collections;
+
+var set = new DisjointSet<string>( StringComparer.OrdinalIgnoreCase );
+
+Console.WriteLine( set.TryAdd( "A" ) ); // True
+Console.WriteLine( set.TryAdd( "a" ) ); // False
+```

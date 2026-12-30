@@ -2,242 +2,247 @@
 layout: default
 title: Linked Dictionary
 description: "A dictionary with nested scopes. Push a layer to mask earlier values, and pop it to restore them. Useful for settings and variables."
-nav_order: 6
+nav_order: 8
 ---
 
 # Linked Dictionary
 
-The `LinkedDictionary<TKey, TValue>` class is a stack of dictionaries with layered key-value lookup. This allows for the creation of nested scopes where each scope can mask values from previous scopes. This is particularly useful in scenarios where you need to manage multiple layers of configuration or state.
+`LinkedDictionary<TKey, TValue>` is a stack of dictionaries. Each dictionary is a layer. A value in a higher layer masks the value with the
+same key in the layers below it, until you remove the higher layer. Use it for settings with overrides, template variables, and scopes in an
+interpreter.
 
-## Properties
+For signatures, see the [LinkedDictionary reference](reference/Linked-Dictionary.html).
 
-| Property | Description |
-|----------|-------------|
-| `Name` | The name of the current dictionary layer. |
-| `Count` | The number of unique keys in all layers. |
-| `Comparer` | The equality comparer used for keys. |
+## Push and pop layers
 
-## Methods
-
-| Method | Description |
-|--------|-------------|
-| `void Push(IEnumerable<KeyValuePair<TKey, TValue>> collection)` | Pushes a new dictionary layer. |
-| `void Push(string name, IEnumerable<KeyValuePair<TKey, TValue>> collection)` | Pushes a named dictionary layer. |
-| `LinkedDictionaryNode<TKey, TValue> Pop()` | Pops and returns the top dictionary layer. |
-| `bool TryPop(out LinkedDictionaryNode<TKey, TValue> node)` | Pops the top dictionary layer. Returns `false` if there are no layers. |
-| `bool TryGetValue(TKey key, out TValue value)` | Attempts to get a value by key. |
-| `TValue this[TKey key]` | Gets the value from the nearest layer that has the key. Sets the value in the current layer. |
-| `TValue this[LinkedNode linkedNode, TKey key]` | Sets a value in the layers that `linkedNode` selects. |
-| `void Clear()` | Removes all layers. |
-| `void Clear(LinkedNode linkedNode)` | Removes the values from the current layer or all layers, and keeps the layers. `LinkedNode.Single` is not supported. |
-| `bool Remove(LinkedNode linkedNode, TKey key)` | Removes a key from the layers that `linkedNode` selects. |
-| `IEnumerable<LinkedDictionaryNode<TKey, TValue>> Nodes()` | Returns the layers, starting with the current one. |
-| `IEnumerable<KeyValuePair<TKey, TValue>> EnumerateItems(LinkedNode linkedNode)` | Returns the items in the layers that `linkedNode` selects. |
-| `IEnumerable<TKey> EnumerateKeys(LinkedNode linkedNode)` | Returns the keys in the layers that `linkedNode` selects. |
-| `IEnumerable<TValue> EnumerateValues(LinkedNode linkedNode)` | Returns the values in the layers that `linkedNode` selects. |
-
-`LinkedNode` selects the layers an operation applies to:
-
-| Value | Reading | Writing or removing |
-|-------|---------|---------------------|
-| `LinkedNode.Current` | The top layer only. | The top layer only. |
-| `LinkedNode.Single` | Each key once, from the nearest layer that has it. This is the default. | The nearest layer that has the key. A new key is written to the top layer. |
-| `LinkedNode.All` | Every layer, including masked values. | Every layer that has the key. Writing also sets it in the top layer. |
-
-## Examples
-
-### Example 1: Basic Usage
 ```csharp
 using Hyperbee.Collections;
 
-var linked = new LinkedDictionary<string, string>();
+var settings = new LinkedDictionary<string, string>();
 
-// Push an initial set of keys
-linked.Push(new Dictionary<string, string>
+settings.Push( "base", new Dictionary<string, string>
 {
-    ["first"] = "default_first",
-    ["last"] = "default_last",
-    ["suffix"] = "",
-});
+    ["host"] = "localhost",
+    ["port"] = "5432"
+} );
 
-// Push a new scope that masks original values
-linked.Push(new Dictionary<string, string>
+settings.Push( "production", new Dictionary<string, string>
 {
-    ["first"] = "Tim",            // New scope masks original values
-    ["last"] = "Jones",           // New scope masks original values
-    ["address"] = "123 Main St."  // New key
-});
+    ["host"] = "prod-db"
+} );
 
-Console.WriteLine(linked["first"]); // Tim
-Console.WriteLine(linked["last"]);  // Jones
-Console.WriteLine(linked["suffix"]); // (empty string)
-Console.WriteLine(linked["address"]); // 123 Main St.
+Console.WriteLine( settings["host"] ); // prod-db
+Console.WriteLine( settings["port"] ); // 5432
+Console.WriteLine( settings.Name );    // production
+
+settings.Pop();
+
+Console.WriteLine( settings["host"] ); // localhost
 ```
 
-### Example 2: Pushing and Popping Scopes
-```csharp
-var linked = new LinkedDictionary<string, string>();
+`Push` copies the items you pass, so later changes to your dictionary have no effect. A layer without a name gets a random one.
 
-// Push an initial set of keys
-linked.Push(new Dictionary<string, string>
-{
-    ["first"] = "default_first",
-    ["last"] = "default_last",
-    ["suffix"] = "",
-});
+Push at least one layer before you set a value. A new `LinkedDictionary` has none, and setting a value throws an `InvalidOperationException`.
+You can also pass the first layer to the constructor.
 
-// Push a new scope that masks original values
-linked.Push(new Dictionary<string, string>
-{
-    ["first"] = "Tim",            // New scope masks original values
-    ["last"] = "Jones",           // New scope masks original values
-    ["address"] = "123 Main St."  // New key
-});
+## Use a layer for one block of code
 
-// Pop the top scope
-linked.Pop();
+`Enter` pushes a layer and pops it at the end of the `using` block, even if the code throws:
 
-Console.WriteLine(linked["first"]); // default_first
-Console.WriteLine(linked["last"]);  // default_last
-Console.WriteLine(linked["suffix"]); // (empty string)
-```
-
-### Example 3: Using LinkedNode
-```csharp
-var linked = new LinkedDictionary<string, string>();
-
-// Push an initial set of keys
-linked.Push(new Dictionary<string, string>
-{
-    ["first"] = "default_first",
-    ["last"] = "default_last",
-    ["suffix"] = "",
-});
-
-// Push a new scope that masks original values
-linked.Push(new Dictionary<string, string>
-{
-    ["first"] = "Tim",            // New scope masks original values
-    ["last"] = "Jones",           // New scope masks original values
-    ["address"] = "123 Main St."  // New key
-});
-
-// Set a value in the current scope
-linked[LinkedNode.Current, "first"] = "Tom";
-
-// Set a value in the nearest scope that has the key
-linked[LinkedNode.Single, "suffix"] = "Jr.";
-
-linked.Pop();
-
-Console.WriteLine(linked["first"]);  // default_first
-Console.WriteLine(linked["suffix"]); // Jr.
-```
-
-### Example 4: Disposable Scopes
 ```csharp
 using Hyperbee.Collections;
-using Hyperbee.Collections.Extensions; // Enter
+using Hyperbee.Collections.Extensions;
 
-var linked = new LinkedDictionary<string, string>();
+var variables = new LinkedDictionary<string, int>( new Dictionary<string, int> { ["x"] = 1 } );
 
-// Push an initial set of keys
-linked.Push(new Dictionary<string, string>
+using ( variables.Enter() )
 {
-    ["first"] = "default_first",
-    ["last"] = "default_last",
-    ["suffix"] = "",
-});
-
-// Use the Enter extension method to create a new disposable scope
-using (linked.Enter(new Dictionary<string, string>
-{
-    ["first"] = "Tim",            // New scope masks original values
-    ["last"] = "Jones",           // New scope masks original values
-    ["address"] = "123 Main St."  // New scope has address value
-}))
-{
-    Console.WriteLine(linked["first"]); // Tim
-    Console.WriteLine(linked["last"]);  // Jones
-    Console.WriteLine(linked["address"]); // 123 Main St.
+    variables["x"] = 2;
+    Console.WriteLine( variables["x"] ); // 2
 }
 
-// After the using block, the scope is popped
-Console.WriteLine(linked["first"]); // default_first
-Console.WriteLine(linked["last"]);  // default_last
-Console.WriteLine(linked["suffix"]); // (empty string)
+Console.WriteLine( variables["x"] ); // 1
 ```
 
-### Example 5: Iterating Items
+## Choose which layer to change
+
+`variables[key] = value` always writes to the top layer. To change another one, pass a `LinkedNode`:
+
+| Value | Where it writes |
+|-------|-----------------|
+| `LinkedNode.Current` | The top layer. This is what `variables[key] = value` does. |
+| `LinkedNode.Single` | The nearest layer that has the key. If there is none, the top layer. |
+| `LinkedNode.All` | Every layer that has the key, and the top layer. |
+
+In a scripting language, `Current` is how `let` works, and `Single` is how plain assignment works:
+
 ```csharp
-var linked = new LinkedDictionary<string, string>();
+using Hyperbee.Collections;
+using Hyperbee.Collections.Extensions;
 
-// Push an initial set of keys
-linked.Push(new Dictionary<string, string>
-{
-    ["first"] = "default_first",
-    ["last"] = "default_last",
-    ["suffix"] = "",
-});
+var variables = new LinkedDictionary<string, int>( new Dictionary<string, int> { ["x"] = 1, ["y"] = 1 } );
 
-// Push a new scope that masks original values
-linked.Push(new Dictionary<string, string>
+using ( variables.Enter() )
 {
-    ["first"] = "Tim",            // New scope masks original values
-    ["last"] = "Jones",           // New scope masks original values
-    ["address"] = "123 Main St."  // New scope has address value
-});
-
-// Iterate through the visible items
-foreach (var pair in linked.EnumerateItems())
-{
-    Console.WriteLine($"{pair.Key}: {pair.Value}");
+    variables[LinkedNode.Current, "x"] = 2; // a new x that masks the outer one
+    variables[LinkedNode.Single, "y"] = 2;  // changes the outer y
 }
 
-// Outputs (the order within a layer is not guaranteed)
-//
-// first: Tim
-// last: Jones
-// address: 123 Main St.
-// suffix: (empty string)
+Console.WriteLine( variables["x"] ); // 1
+Console.WriteLine( variables["y"] ); // 2
 ```
 
-### Example 6: Iterating Each Layer
+## Add without overwriting
+
+`Add` throws an `ArgumentException` if the top layer already has the key. It can mask a key in a lower layer. `TryAdd` with
+`LinkedNode.Single` only adds a key that no layer has:
+
 ```csharp
-var linked = new LinkedDictionary<string, string>();
+using Hyperbee.Collections;
+using Hyperbee.Collections.Extensions;
 
-// Push an initial set of keys
-linked.Push(new Dictionary<string, string>
-{
-    ["first"] = "default_first",
-    ["last"] = "default_last",
-    ["suffix"] = "",
-});
+var settings = new LinkedDictionary<string, string>( new Dictionary<string, string> { ["host"] = "localhost" } );
+settings.Push();
 
-// Push a new scope that masks original values
-linked.Push(new Dictionary<string, string>
-{
-    ["first"] = "Tim",            // New scope masks original values
-    ["last"] = "Jones",           // New scope masks original values
-    ["address"] = "123 Main St."  // New scope has address value
-});
-
-// Iterate through all layers
-foreach (var node in linked.Nodes())
-{
-    Console.WriteLine($"Layer:");
-    foreach (var pair in node.Dictionary)
-    {
-        Console.WriteLine($" {pair.Key}: {pair.Value}");
-    }
-}
-// Outputs:
-// Layer:
-//  first: Tim
-//  last: Jones
-//  address: 123 Main St.
-// Layer: 
-//  first: default_first
-//  last: default_last
-//  suffix: (empty string)
+Console.WriteLine( settings.TryAdd( LinkedNode.Single, "host", "prod-db" ) );  // False
+Console.WriteLine( settings.TryAdd( LinkedNode.Current, "host", "prod-db" ) ); // True
 ```
+
+## List the values
+
+`EnumerateItems` returns each key once, with the value that is visible. Pass `LinkedNode.All` to include masked values:
+
+```csharp
+using Hyperbee.Collections;
+
+var settings = new LinkedDictionary<string, string>( new Dictionary<string, string> { ["host"] = "localhost" } );
+settings.Push( new Dictionary<string, string> { ["host"] = "prod-db" } );
+
+foreach ( var (key, value) in settings.EnumerateItems() )
+    Console.WriteLine( $"{key}: {value}" );
+
+foreach ( var (key, value) in settings.EnumerateItems( LinkedNode.All ) )
+    Console.WriteLine( $"all: {key}: {value}" );
+
+// Output:
+// host: prod-db
+// all: host: prod-db
+// all: host: localhost
+```
+
+A `foreach` over the dictionary itself includes masked values, so a key can come up twice. Don't call LINQ methods such as `ToList` on it
+directly. Start from `EnumerateItems()`:
+
+```csharp
+using Hyperbee.Collections;
+
+var settings = new LinkedDictionary<string, string>( new Dictionary<string, string> { ["host"] = "localhost" } );
+settings.Push( new Dictionary<string, string> { ["host"] = "prod-db" } );
+
+var flat = settings.EnumerateItems().ToDictionary( x => x.Key, x => x.Value );
+
+Console.WriteLine( flat["host"] ); // prod-db
+```
+
+The order of the keys in a layer is not guaranteed.
+
+## Look at each layer
+
+`Nodes` returns the layers, starting with the top one:
+
+```csharp
+using Hyperbee.Collections;
+
+var settings = new LinkedDictionary<string, string>();
+settings.Push( "base", new Dictionary<string, string> { ["host"] = "localhost" } );
+settings.Push( "production", new Dictionary<string, string> { ["host"] = "prod-db" } );
+
+foreach ( var layer in settings.Nodes() )
+    Console.WriteLine( $"{layer.Name}: {layer.Dictionary["host"]}" );
+
+// Output:
+// production: prod-db
+// base: localhost
+```
+
+## Count keys
+
+`Count` is the number of different keys. `CountKeys` can count one layer or all of them:
+
+```csharp
+using Hyperbee.Collections;
+
+var settings = new LinkedDictionary<string, string>( new Dictionary<string, string> { ["host"] = "a", ["port"] = "1" } );
+settings.Push( new Dictionary<string, string> { ["host"] = "b" } );
+
+Console.WriteLine( settings.Count );                           // 2
+Console.WriteLine( settings.CountKeys( LinkedNode.Current ) ); // 1
+Console.WriteLine( settings.CountKeys( LinkedNode.All ) );     // 3
+```
+
+## Remove keys and layers
+
+| You want to | Call |
+|-------------|------|
+| Remove a key from the top layer, which makes a masked value visible again | `Remove( key )` |
+| Remove the visible value of a key, whichever layer has it | `Remove( LinkedNode.Single, key )` |
+| Remove a key from every layer | `Remove( LinkedNode.All, key )` |
+| Empty the top layer and keep it | `Clear( LinkedNode.Current )` |
+| Empty every layer and keep them | `Clear( LinkedNode.All )` |
+| Remove every layer | `Clear()` |
+
+## Copy a linked dictionary
+
+Pass a linked dictionary to the constructor. The copy has the same layers in the same order, and the same comparer:
+
+```csharp
+using Hyperbee.Collections;
+
+var settings = new LinkedDictionary<string, string>();
+settings.Push( "base", new Dictionary<string, string> { ["host"] = "localhost" } );
+settings.Push( "production", new Dictionary<string, string> { ["host"] = "prod-db" } );
+
+var copy = new LinkedDictionary<string, string>( settings );
+Console.WriteLine( copy["host"] ); // prod-db
+
+copy.Pop();
+Console.WriteLine( copy["host"] );     // localhost
+Console.WriteLine( settings["host"] ); // prod-db
+```
+
+Pushing and popping layers of the copy doesn't change the original. The layers themselves are shared, so a value that you set in one of them
+changes in both. To keep changes apart, give the copy a layer of its own:
+
+```csharp
+using Hyperbee.Collections;
+
+var settings = new LinkedDictionary<string, string>( new Dictionary<string, string> { ["host"] = "localhost" } );
+
+var copy = new LinkedDictionary<string, string>( settings, new Dictionary<string, string>() );
+copy["host"] = "test-db";
+
+Console.WriteLine( copy["host"] );     // test-db
+Console.WriteLine( settings["host"] ); // localhost
+```
+
+In versions up to 2.8.5, the copy has its layers in the opposite order, so the lowest layer wins. Use a later version if you copy a dictionary
+that has more than one layer.
+
+## Choose how keys are compared
+
+```csharp
+using Hyperbee.Collections;
+
+var settings = new LinkedDictionary<string, string>( StringComparer.OrdinalIgnoreCase );
+settings.Push();
+settings["Host"] = "localhost";
+
+Console.WriteLine( settings["HOST"] ); // localhost
+```
+
+The comparer applies to every layer. Keys can't be `null`.
+
+## Use it from several threads
+
+Threads can call its methods at the same time. A write to more than one layer isn't one step, so another thread can see it half done. All
+threads also share the same layers. To give a thread scopes of its own, give it a [copy](#copy-a-linked-dictionary).

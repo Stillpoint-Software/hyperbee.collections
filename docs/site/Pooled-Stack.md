@@ -2,78 +2,76 @@
 layout: default
 title: Pooled Stack
 description: "A stack for .NET that rents its storage from ArrayPool, to reduce allocations."
-nav_order: 10
+nav_order: 12
 ---
-# PooledStack
-A stack implementation that uses `ArrayPool` for its storage.
 
-## Important
-The `PooledStack` class rents its storage from `ArrayPool`. Dispose it to return the array to the pool. Wrap instances in a `using` block or call `Dispose()`.
+# Pooled Stack
 
-## Properties
+`PooledStack<T>` is a stack that rents its storage from `ArrayPool<T>.Shared` instead of allocating it. Use it for temporary stacks in code
+that runs often, such as walking a tree without recursion.
 
-| Property | Description |
-|----------|-------------|
-| `Count` | The number of items in the stack. |
+It is not thread-safe. For signatures, see the [PooledStack reference](reference/Pooled-Stack.html).
 
-## Methods
+## Push and pop
 
-| Method | Description |
-|--------|-------------|
-| `void Push(T item)` | Pushes an item onto the stack. |
-| `T Pop()` | Removes and returns the top item. Throws `InvalidOperationException` if the stack is empty. |
-| `T Peek()` | Returns the top item without removing it. |
-| `void Clear()` | Removes all items from the stack. |
-| `void Dispose()` | Returns the storage to the pool. |
+Dispose the stack to return its storage to the pool:
 
-## Examples
-
-### Example 1: Basic Usage
 ```csharp
 using Hyperbee.Collections.ArrayPool;
 
-using (var stack = new PooledStack<int>())
-{
-    stack.Push(42);
-    Console.WriteLine(stack.Pop()); // 42
-}
+using var stack = new PooledStack<string>();
+stack.Push( "a" );
+stack.Push( "b" );
+
+Console.WriteLine( stack.Peek() ); // b
+Console.WriteLine( stack.Pop() );  // b
+Console.WriteLine( stack.Pop() );  // a
+Console.WriteLine( stack.Count );  // 0
 ```
 
-### Example 2: Basic Usage with Strings
+`Pop` and `Peek` throw an `InvalidOperationException` when the stack is empty. There is no `TryPop`, so check `Count` first.
+
+## Walk a tree
+
 ```csharp
-using (var stack = new PooledStack<string>())
+using Hyperbee.Collections.ArrayPool;
+
+var tree = new Node( "root", new Node( "a", new Node( "a1" ) ), new Node( "b" ) );
+
+using var stack = new PooledStack<Node>();
+stack.Push( tree );
+
+while ( stack.Count > 0 )
 {
-    stack.Push("Hello");
-    stack.Push("World");
-    Console.WriteLine(stack.Pop()); // World
-    Console.WriteLine(stack.Peek()); // Hello
-    stack.Clear();
+    var node = stack.Pop();
+    Console.WriteLine( node.Name );
+
+    for ( var i = node.Children.Length - 1; i >= 0; i-- )
+        stack.Push( node.Children[i] );
 }
+
+// Output:
+// root
+// a
+// a1
+// b
+
+record Node( string Name, params Node[] Children );
 ```
 
-### Example 3: Handling Exceptions
+## Use it again
+
+`Clear` removes the items and keeps the storage, so you can use the same stack for the next piece of work:
+
 ```csharp
-try
-{
-    using (var stack = new PooledStack<int>())
-    {
-        stack.Pop(); // This will throw an InvalidOperationException
-    }
-}
-catch (InvalidOperationException ex)
-{
-    Console.WriteLine(ex.Message); // Stack is empty.
-}
+using Hyperbee.Collections.ArrayPool;
+
+using var stack = new PooledStack<int>( 64 );
+stack.Push( 1 );
+stack.Clear();
+
+Console.WriteLine( stack.Count ); // 0
 ```
 
-### Example 4: Custom Initial Capacity
-```csharp
-using (var stack = new PooledStack<int>(32))
-{
-    for (int i = 0; i < 32; i++)
-    {
-        stack.Push(i);
-    }
-    Console.WriteLine(stack.Count); // 32
-}
-```
+The stack grows when it is full. Pass a capacity to the constructor to avoid copying. You can't enumerate the stack. If you need that, use a
+[`PooledArray<T>`](Pooled-Array.html).

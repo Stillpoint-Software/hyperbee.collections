@@ -2,75 +2,91 @@
 layout: default
 title: Concurrent Set
 description: "A thread-safe set for .NET built on ConcurrentDictionary, with TryAdd, TryRemove, Contains, and custom equality comparers."
-nav_order: 3
+nav_order: 4
 ---
 
-# Concurrent Set  
+# Concurrent Set
 
-The `ConcurrentSet<T>` provides a thread-safe set implementation, based on `ConcurrentDictionary`.
-It implements `ICollection<T>`, not `ISet<T>`, so it has no union or intersection methods.
+`ConcurrentSet<T>` is a set that several threads can use at the same time without a lock. It is based on `ConcurrentDictionary`.
 
-## Properties
+It implements `ICollection<T>`, not `ISet<T>`, so it has no union or intersection methods. For signatures, see the
+[ConcurrentSet reference](reference/Concurrent-Set.html).
 
-| Property | Description |
-|----------|-------------|
-| `Count` | The number of items in the set. |
-| `IsEmpty` | Indicates whether the set is empty. |
+## Add and remove items
 
-## Methods
+`TryAdd` and `TryRemove` return `false` when there is nothing to do:
 
-| Method | Description |
-|--------|-------------|
-| `bool TryAdd(T item)` | Adds an item. Returns `false` if the set already contains it. |
-| `bool TryRemove(T item)` | Removes an item. Returns `false` if the set does not contain it. |
-| `void Clear()` | Removes all items from the set. |
-| `bool Contains(T item)` | Checks if the set contains an item. |
-
-## Examples
-
-### Example 1: Basic Usage
 ```csharp
 using Hyperbee.Collections;
 
-var set = new ConcurrentSet<int>();
-set.TryAdd(1);
-Console.WriteLine(set.Contains(1)); // True
-set.TryRemove(1);
-```
-
-### Example 2: Adding and Removing Items
-```csharp
 var set = new ConcurrentSet<string>();
-set.TryAdd("Hello");
-set.TryAdd("World");
-Console.WriteLine(set.Contains("Hello")); // True
-set.TryRemove("Hello");
-Console.WriteLine(set.Contains("Hello")); // False
+
+Console.WriteLine( set.TryAdd( "a" ) );      // True
+Console.WriteLine( set.TryAdd( "a" ) );      // False
+Console.WriteLine( set.Contains( "a" ) );    // True
+Console.WriteLine( set.TryRemove( "a" ) );   // True
+Console.WriteLine( set.TryRemove( "a" ) );   // False
+Console.WriteLine( set.IsEmpty );            // True
 ```
 
-### Example 3: Iterating Through the Set
+`Add` does not throw when the item is already there. Items can't be `null`.
+
+## Do something once for each item
+
+Exactly one thread gets `true` for each item. Use that to process an item once, even when several threads find it:
+
 ```csharp
-var set = new ConcurrentSet<int>();
-set.TryAdd(1);
-set.TryAdd(2);
-set.TryAdd(3);
-foreach (var item in set)
+using Hyperbee.Collections;
+
+var seen = new ConcurrentSet<int>();
+var processed = 0;
+
+Parallel.For( 0, 1000, i =>
 {
-    Console.WriteLine(item); // 1, 2, 3 (the order is not guaranteed)
-}
+    if ( seen.TryAdd( i % 10 ) )
+        Interlocked.Increment( ref processed );
+} );
+
+Console.WriteLine( processed ); // 10
 ```
 
-### Example 4: Clearing the Set
+Don't call `Contains` and then `TryAdd` for this. Another thread can add the item between the two calls.
+
+## Choose how items are compared
+
 ```csharp
-var set = new ConcurrentSet<int>();
-set.TryAdd(1);
-set.TryAdd(2);
-set.Clear();
-Console.WriteLine(set.Count); // 0
+using Hyperbee.Collections;
+
+var set = new ConcurrentSet<string>( StringComparer.OrdinalIgnoreCase );
+set.TryAdd( "Host" );
+
+Console.WriteLine( set.Contains( "HOST" ) ); // True
 ```
 
-### Example 5: Removing a Missing Item
+## Start from a collection
+
+Repeated items are added once:
+
 ```csharp
-var set = new ConcurrentSet<int>();
-Console.WriteLine(set.TryRemove(0)); // False
+using Hyperbee.Collections;
+
+var set = new ConcurrentSet<int>( [1, 2, 2, 3] );
+
+Console.WriteLine( set.Count ); // 3
+```
+
+## Enumerate the items
+
+You can enumerate the set while other threads change it. The order is not guaranteed. The items are the ones that were in the set when you
+started.
+
+```csharp
+using Hyperbee.Collections;
+
+var set = new ConcurrentSet<int>( [1, 2, 3] );
+
+foreach ( var item in set )
+    set.TryRemove( item );
+
+Console.WriteLine( set.Count ); // 0
 ```
